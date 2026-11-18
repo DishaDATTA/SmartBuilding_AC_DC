@@ -25,8 +25,8 @@ Copy-Item -Path (Join-Path $resDir "ApplicationPlugin.properties") -Destination 
 
 Write-Host "Packaging $outPlugin..."
 if (Test-Path $outPlugin) { Remove-Item -Force $outPlugin }
-& jar cf $outPlugin -C $classesDir .
-if ($LASTEXITCODE -ne 0) { throw "jar packaging failed" }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($classesDir, $outPlugin)
 
 if (-not (Test-Path $pluginsDir)) { New-Item -ItemType Directory -Force -Path $pluginsDir | Out-Null }
 Copy-Item -Path $outPlugin -Destination (Join-Path $pluginsDir "SmartBuildingSim.sh3p") -Force
