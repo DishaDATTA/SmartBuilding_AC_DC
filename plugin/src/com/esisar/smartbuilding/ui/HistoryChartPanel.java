@@ -60,7 +60,7 @@ public class HistoryChartPanel extends JPanel {
 
         int w = getWidth();
         int h = getHeight();
-        int padL = 45, padR = 15, padT = 26, padB = 24;
+        int padL = 45, padR = 15, padT = 38, padB = 24;
         int plotW = Math.max(10, w - padL - padR);
         int plotH = Math.max(10, h - padT - padB);
 
@@ -73,12 +73,12 @@ public class HistoryChartPanel extends JPanel {
         g2.setColor(Color.DARK_GRAY);
         g2.drawRect(padL, padT, plotW, plotH);
 
-        // Legend
+        // Legend (positioned cleanly below titled border)
         g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
-        drawLegendItem(g2, padL + 5, 16, new Color(245, 158, 11), "Lux (norm)");
-        drawLegendItem(g2, padL + 95, 16, new Color(220, 38, 38), "Temp (°C / 40)");
-        drawLegendItem(g2, padL + 210, 16, new Color(37, 99, 235), "RH (% / 100)");
-        drawLegendItem(g2, padL + 310, 16, new Color(124, 58, 237), "Power (W / 2000)");
+        drawLegendItem(g2, padL + 5, 28, new Color(245, 158, 11), "Lux (norm)");
+        drawLegendItem(g2, padL + 95, 28, new Color(220, 38, 38), "Temp (°C / 40)");
+        drawLegendItem(g2, padL + 210, 28, new Color(37, 99, 235), "RH (% / 100)");
+        drawLegendItem(g2, padL + 310, 28, new Color(124, 58, 237), "Power (W / 2000)");
 
         if (samples.size() < 2) {
             g2.setColor(Color.GRAY);

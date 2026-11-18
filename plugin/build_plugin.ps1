@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force -Path $classesDir | Out-Null
 
 $javaFiles = Get-ChildItem -Path $srcDir -Recurse -Filter "*.java" | Select-Object -ExpandProperty FullName
 Write-Host "Compiling $($javaFiles.Count) Java file(s)..."
-& javac --release 8 -cp $sh3dJar -d $classesDir $javaFiles
+& javac --release 8 -encoding UTF-8 -cp $sh3dJar -d $classesDir $javaFiles
 if ($LASTEXITCODE -ne 0) { throw "javac compilation failed" }
 
 Copy-Item -Path (Join-Path $resDir "ApplicationPlugin.properties") -Destination $classesDir -Force

@@ -1,0 +1,5 @@
+Architecture,Load_kWh,Cable_Loss_kWh,Converter_Loss_kWh,Source_kWh,Efficiency_pct,Savings_vs_AC_pct
+230V AC (Grid),93.7610,3.5606,9.8482,107.1698,87.49,0.00
+48V DC (Grid Rectifier),93.7610,63.1264,13.7658,170.6532,54.94,-59.24
+380V DC (Grid Rectifier),93.7610,0.9899,8.5456,103.2965,90.77,3.61
+48V DC (Local PV/DC Bus),93.7610,63.1264,5.0989,161.9863,57.88,-51.15
