@@ -130,7 +130,6 @@ public class GenerateApartmentAction extends PluginAction {
     private void addRoom(String name, float xCenter, float yCenter, float[][] points) {
         Room room = new Room(points);
         room.setName(name);
-        room.setNameVisible(true);
         room.setAreaVisible(true);
         room.setNameXOffset(0f);
         room.setNameYOffset(-15f);
