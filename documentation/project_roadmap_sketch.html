@@ -2,294 +2,248 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AC vs. DC Distribution Efficiency — Rough Project Plan</title>
+<title>Rough Project Sketch — AC vs DC + SPE</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: #f1f5f9;
-    color: #0f172a;
-    padding: 20px;
-    line-height: 1.38;
+    background: #e5e7eb;
+    padding: 18px;
+    font-family: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive, sans-serif;
+    color: #1e293b;
   }
-  .page {
-    max-width: 1120px;
+  .sheet {
+    max-width: 1050px;
     margin: 0 auto;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
-    padding: 24px 28px;
-    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    background-color: #fffef9;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 2px solid #334155;
+    border-radius: 6px;
+    padding: 24px 30px;
+    box-shadow: 4px 5px 0px #94a3b8;
   }
-  header {
+  .top {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
-    border-bottom: 2px solid #0f172a;
-    padding-bottom: 10px;
-    margin-bottom: 16px;
-  }
-  header h1 { font-size: 21px; font-weight: 700; color: #0f172a; }
-  header .sub { font-size: 12.5px; color: #475569; margin-top: 3px; }
-  header .meta {
-    text-align: right;
-    font-size: 11.5px;
-    color: #334155;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    padding: 5px 10px;
-    border-radius: 6px;
-  }
-
-  /* 5-step horizontal roadmap */
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .step {
-    border: 1.5px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 10px 11px;
-    background: #f8fafc;
-    position: relative;
-  }
-  .step.done { border-color: #16a34a; background: #f0fdf4; }
-  .step.active { border-color: #2563eb; background: #eff6ff; }
-  .step.hw { border-color: #7c3aed; background: #f5f3ff; }
-  .step.final { border-color: #0f172a; background: #f1f5f9; }
-  .badge {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    margin-bottom: 5px;
-    color: #fff;
-    background: #475569;
-  }
-  .done .badge { background: #16a34a; }
-  .active .badge { background: #2563eb; }
-  .hw .badge { background: #7c3aed; }
-  .final .badge { background: #0f172a; }
-  .step h2 { font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #0f172a; }
-  .step ul { padding-left: 15px; font-size: 11.3px; color: #334155; }
-  .step li { margin-bottom: 3px; }
-
-  /* Middle: How the two parts connect */
-  .connect-box {
-    border: 1.5px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 12px 16px;
-    background: #ffffff;
+    align-items: flex-start;
     margin-bottom: 14px;
+    border-bottom: 2px dashed #64748b;
+    padding-bottom: 8px;
   }
-  .connect-title {
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: #334155;
-    margin-bottom: 8px;
+  .top h1 {
+    font-family: "Caveat", "Segoe Print", cursive;
+    font-size: 30px;
+    color: #0f172a;
   }
-  .connect-grid {
-    display: grid;
-    grid-template-columns: 1fr 120px 1fr;
-    align-items: center;
-    gap: 10px;
+  .top .tag {
+    font-size: 14px;
+    background: #fef08a;
+    border: 1.5px solid #ca8a04;
+    padding: 4px 10px;
+    border-radius: 12px 4px 10px 6px;
+    transform: rotate(1.2deg);
   }
-  .pillar {
+
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .box {
+    flex: 1;
+    border: 2px solid #1e293b;
+    border-radius: 10px 4px 12px 5px;
+    padding: 10px 11px;
+    background: #ffffff;
+    font-size: 14px;
+  }
+  .box.b1 { transform: rotate(-0.6deg); background: #f0fdf4; border-color: #15803d; }
+  .box.b2 { transform: rotate(0.5deg); background: #eff6ff; border-color: #1d4ed8; }
+  .box.b3 { transform: rotate(-0.4deg); background: #faf5ff; border-color: #6d28d9; }
+  .box.b4 { transform: rotate(0.6deg); background: #fff7ed; border-color: #c2410c; }
+  .box.b5 { transform: rotate(-0.3deg); background: #f8fafc; border-color: #0f172a; }
+
+  .box h2 {
+    font-family: "Caveat", "Segoe Print", cursive;
+    font-size: 21px;
+    margin-bottom: 4px;
+    text-decoration: underline wavy #94a3b8;
+  }
+  .box ul { padding-left: 16px; line-height: 1.3; }
+  .box li { margin-bottom: 3px; }
+  .arrow {
     display: flex;
     align-items: center;
-    gap: 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px 12px;
-    background: #f8fafc;
-  }
-  .pillar h3 { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 2px; }
-  .pillar p { font-size: 11.5px; color: #475569; }
-  .bridge {
-    text-align: center;
-    font-size: 11px;
-    font-weight: 600;
-    color: #1e40af;
-  }
-  .connect-note {
-    text-align: center;
-    font-size: 11.5px;
-    color: #334155;
-    margin-top: 8px;
-    font-style: italic;
+    font-size: 22px;
+    font-weight: bold;
+    color: #475569;
   }
 
-  /* Bottom: Things to decide together */
-  .decide-box {
-    border: 1.5px dashed #f59e0b;
-    background: #fffbeb;
-    border-radius: 10px;
-    padding: 11px 16px;
+  .middle {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+    align-items: start;
   }
-  .decide-box h3 {
-    font-size: 13px;
-    font-weight: 700;
-    color: #92400e;
+
+  .sketch-link {
+    border: 2px dashed #334155;
+    border-radius: 14px 6px 12px 8px;
+    padding: 12px 16px;
+    background: #fff;
+  }
+  .sketch-link h3 {
+    font-family: "Caveat", "Segoe Print", cursive;
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  .two-parts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .part {
+    flex: 1;
+    border: 2px solid #334155;
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: #f8fafc;
+    font-size: 13.5px;
+  }
+  .part strong { font-size: 15px; display: block; margin-bottom: 3px; }
+
+  .sticky {
+    background: #fef9c3;
+    border: 2px solid #eab308;
+    border-radius: 4px 14px 4px 10px;
+    padding: 12px 16px;
+    transform: rotate(0.7deg);
+    box-shadow: 3px 3px 0px #fde047;
+  }
+  .sticky h3 {
+    font-family: "Caveat", "Segoe Print", cursive;
+    font-size: 22px;
+    color: #854d0e;
     margin-bottom: 6px;
   }
-  .decide-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px 20px;
-    font-size: 11.5px;
-    color: #78350f;
-    padding-left: 16px;
-  }
-  footer {
-    margin-top: 10px;
+  .sticky ul { padding-left: 18px; font-size: 14px; line-height: 1.35; }
+  .sticky li { margin-bottom: 4px; }
+
+  .note {
+    margin-top: 12px;
+    font-size: 13.5px;
+    color: #475569;
     text-align: center;
-    font-size: 11px;
-    color: #64748b;
   }
 
   @media print {
     body { background: #fff; padding: 0; }
-    .page { box-shadow: none; border: none; padding: 10px; }
-    @page { size: landscape; margin: 10mm; }
+    .sheet { box-shadow: none; }
+    @page { size: landscape; margin: 8mm; }
   }
 </style>
 </head>
 <body>
-<div class="page">
-  <header>
+<div class="sheet">
+  <div class="top">
     <div>
-      <h1>AC vs. DC Distribution Efficiency — Rough Project Plan</h1>
-      <div class="sub">Initial Roadmap Sketch · To be discussed and refined with supervisors (Proposal #30 · TRL 3)</div>
+      <h1>Rough Plan: AC vs. DC + SPE/PoDL (just our initial sketch!)</h1>
+      <div style="font-size:14px; color:#475569;">Trying to connect the Sweet Home 3D simulation part with the hardware SPE + PoDL lab part</div>
     </div>
-    <div class="meta">
-      <strong>Grenoble INP – ESISAR</strong><br>
-      Supervisors: D. Genon-Catalot, K. Hafsi, S. Chollet, E. Francois
-    </div>
-  </header>
+    <div class="tag">Draft — to discuss with profs!</div>
+  </div>
 
-  <section class="steps">
-    <div class="step done">
-      <span class="badge">Step 1 · Started</span>
-      <h2>Virtual Smart Building</h2>
+  <div class="flow">
+    <div class="box b1">
+      <h2>1. Small Virtual Building</h2>
       <ul>
-        <li>Design a 5-room apartment in <strong>Sweet Home 3D</strong>.</li>
-        <li>Add virtual sensors: <strong>temperature, light, humidity, occupancy, power</strong>.</li>
-        <li>Simulate scenarios: room entry, lights on/off, appliances, windows open.</li>
-        <li>Generate dynamic electricity load profiles.</li>
+        <li>Simple 5-room flat in Sweet Home 3D</li>
+        <li>Fake/virtual sensors: temp, lux, occupancy, power</li>
+        <li>Test basic events (enter room, lights on, open window)</li>
+        <li>Get a changing power profile (kWh)</li>
       </ul>
     </div>
+    <div class="arrow">→</div>
 
-    <div class="step active">
-      <span class="badge">Step 2 · In Progress</span>
-      <h2>Compare AC vs. DC</h2>
+    <div class="box b2">
+      <h2>2. AC vs DC Math</h2>
       <ul>
-        <li>Use the <strong>exact same</strong> building &amp; load profile.</li>
-        <li>Compare <strong>230 V AC</strong>, <strong>48 V DC</strong>, and <strong>380 V DC</strong>.</li>
-        <li>Estimate cable (<i>I</i><sup>2</sup><i>R</i>) and power-conversion losses.</li>
-        <li>Identify where DC distribution actually saves energy.</li>
+        <li>Feed the <b>same</b> load profile into AC &amp; DC</li>
+        <li>Try 230V AC vs 48V DC vs 380V DC</li>
+        <li>Check cable losses (I²R) + converter losses</li>
+        <li>See where DC actually wins (or loses!)</li>
       </ul>
     </div>
+    <div class="arrow">→</div>
 
-    <div class="step hw">
-      <span class="badge">Step 3 · Next (Lab)</span>
-      <h2>SPE + PoDL Demonstrator</h2>
+    <div class="box b3">
+      <h2>3. SPE + PoDL Setup</h2>
       <ul>
-        <li>Explore the two <strong>1000BASE-T1 SPE</strong> eval kits (LCIS).</li>
-        <li>Connect two embedded nodes (<strong>Raspberry Pi / MCU Zephyr RTOS</strong>).</li>
-        <li>Establish Ethernet link over a single twisted pair.</li>
-        <li>Add <strong>PoDL</strong>: DC power + data on one cable.</li>
+        <li>Play with the 2 LCIS 1000BASE-T1 eval kits</li>
+        <li>Hook up 2 boards (RPi or Zephyr MCU?)</li>
+        <li>First: get normal Ethernet over 1 twisted pair</li>
+        <li>Then: add PoDL (DC power + data on same wire)</li>
       </ul>
     </div>
+    <div class="arrow">→</div>
 
-    <div class="step hw">
-      <span class="badge">Step 4 · Testing</span>
-      <h2>Evaluate Hardware</h2>
+    <div class="box b4">
+      <h2>4. Stress Test It</h2>
       <ul>
-        <li>Test supported cable types &amp; lengths.</li>
-        <li>Measure throughput, latency &amp; packet loss.</li>
-        <li>Inject disconnections &amp; reconnections.</li>
-        <li>Test varying power loads; log V, I &amp; power.</li>
+        <li>Try different cable types &amp; lengths</li>
+        <li>Check throughput, latency, packet loss</li>
+        <li>Unplug / reconnect &amp; see recovery</li>
+        <li>Vary power loads &amp; measure V, I, W</li>
       </ul>
     </div>
+    <div class="arrow">→</div>
 
-    <div class="step final">
-      <span class="badge">Final · TRL 3</span>
-      <h2>Integration &amp; Synthesis</h2>
+    <div class="box b5">
+      <h2>5. Put Together</h2>
       <ul>
-        <li>Compare theoretical AC/DC results with hardware measurements.</li>
-        <li>Evaluate pros &amp; limits of DC smart-building architecture.</li>
-        <li>Deliver working <strong>SPE + PoDL</strong> proof of concept (TRL 3).</li>
+        <li>Plug real hardware losses back into our model</li>
+        <li>Compare theory vs. lab numbers</li>
+        <li>Show working SPE + PoDL demo (TRL 3)</li>
       </ul>
     </div>
-  </section>
+  </div>
 
-  <section class="connect-box">
-    <div class="connect-title">How the Two Parts Connect</div>
-    <div class="connect-grid">
-      <div class="pillar">
-        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-          <rect x="6" y="14" width="52" height="40" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
-          <path d="M6 28H34V54M34 38H58" stroke="#2563eb" stroke-width="2"/>
-          <circle cx="20" cy="21" r="3" fill="#f59e0b"/>
-          <circle cx="46" cy="24" r="3" fill="#ef4444"/>
-          <circle cx="46" cy="46" r="3" fill="#16a34a"/>
-        </svg>
-        <div>
-          <h3>Virtual Building (Sweet Home 3D + Python)</h3>
-          <p>Models room geometry, dynamic sensors, and building load profiles to compare AC vs. DC distribution efficiency.</p>
+  <div class="middle">
+    <div class="sketch-link">
+      <h3>How do the two parts even connect?</h3>
+      <div class="two-parts">
+        <div class="part">
+          <strong>🏠 Virtual Building (Software)</strong>
+          Gives us realistic room loads &amp; tells us <i>why</i> and <i>where</i> DC power matters in a smart building.
+        </div>
+        <div style="font-size:20px; font-weight:bold; color:#475569;">⇄</div>
+        <div class="part">
+          <strong>🔌 SPE + PoDL (Hardware)</strong>
+          Tests one real way to actually deliver DC power + IP data to building sensors over a single wire pair.
         </div>
       </div>
-
-      <div class="bridge">
-        <svg width="96" height="32" viewBox="0 0 96 32">
-          <line x1="6" y1="12" x2="90" y2="12" stroke="#2563eb" stroke-width="2.5"/>
-          <polygon points="84,7 94,12 84,17" fill="#2563eb"/>
-          <line x1="90" y1="22" x2="6" y2="22" stroke="#7c3aed" stroke-width="2.5"/>
-          <polygon points="12,17 2,22 12,27" fill="#7c3aed"/>
-        </svg>
-        <div>Load Profiles &amp;<br>Measured Losses</div>
-      </div>
-
-      <div class="pillar">
-        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-          <rect x="6" y="18" width="18" height="28" rx="3" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
-          <rect x="40" y="18" width="18" height="28" rx="3" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
-          <path d="M24 32H40" stroke="#7c3aed" stroke-width="3" stroke-dasharray="3 2"/>
-          <text x="15" y="36" font-size="9" font-weight="bold" fill="#5b21b6" text-anchor="middle">RPi</text>
-          <text x="49" y="36" font-size="9" font-weight="bold" fill="#5b21b6" text-anchor="middle">SPE</text>
-        </svg>
-        <div>
-          <h3>Physical Demonstrator (1000BASE-T1 SPE + PoDL)</h3>
-          <p>Demonstrates how IP data and DC power share a single twisted-pair Ethernet cable for distributed building nodes.</p>
-        </div>
+      <div style="margin-top:8px; font-size:13.5px; color:#334155;">
+        <i>Idea:</i> Sweet Home 3D = the "brain / scenario", SPE + PoDL = the "real wire / hardware proof".
       </div>
     </div>
-    <div class="connect-note">
-      The virtual building provides the application scenario &amp; energy context; the SPE + PoDL setup validates one real DC + IP delivery technology for it.
+
+    <div class="sticky">
+      <h3>Questions to ask the profs today:</h3>
+      <ul>
+        <li>Should we spend more time on the <b>SPE + PoDL hardware</b> or split 50/50 with the <b>Sweet Home 3D sim</b>?</li>
+        <li>Which boards should we start with — <b>Raspberry Pi</b> or <b>Zephyr MCU</b>?</li>
+        <li>How detailed does the Sweet Home 3D building really need to be?</li>
+        <li>What exact measurements do you want to see for the final <b>TRL 3</b> demo?</li>
+      </ul>
     </div>
-  </section>
+  </div>
 
-  <section class="decide-box">
-    <h3>Things to Decide Together Tomorrow</h3>
-    <ul class="decide-grid">
-      <li>Should we prioritise the physical <strong>SPE + PoDL</strong> demonstrator, or give equal weight to the <strong>AC/DC building simulation</strong>?</li>
-      <li>Which <strong>evaluation kits and embedded platforms</strong> (Raspberry Pi vs. Zephyr MCU) will we use first?</li>
-      <li>How realistic and detailed should the <strong>Sweet Home 3D virtual building</strong> simulation be?</li>
-      <li>Which <strong>measurements and comparisons</strong> are essential for the final TRL 3 proof of concept?</li>
-    </ul>
-  </section>
-
-  <footer>
-    Draft sketch for discussion — designed to align on project direction first and refine implementation details progressively.
-  </footer>
+  <div class="note">
+    (Rough working sketch — we'll adjust the plan based on your feedback today!)
+  </div>
 </div>
 </body>
 </html>
