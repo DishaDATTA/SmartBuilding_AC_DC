@@ -10,7 +10,8 @@ public class SmartBuildingPlugin extends Plugin {
     @Override
     public PluginAction[] getActions() {
         return new PluginAction[] {
-            new InspectModelAction(getHome())
+            new InspectModelAction(getHome()),
+            new GenerateApartmentAction(getHome(), getUserPreferences())
         };
     }
 }
