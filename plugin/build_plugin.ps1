@@ -25,8 +25,18 @@ Copy-Item -Path (Join-Path $resDir "ApplicationPlugin.properties") -Destination 
 
 Write-Host "Packaging $outPlugin..."
 if (Test-Path $outPlugin) { Remove-Item -Force $outPlugin }
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory($classesDir, $outPlugin)
+$zip = [System.IO.Compression.ZipFile]::Open($outPlugin, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    $prefixLen = $classesDir.TrimEnd('\').Length + 1
+    Get-ChildItem -Path $classesDir -Recurse -File | ForEach-Object {
+        $entryName = $_.FullName.Substring($prefixLen).Replace('\', '/')
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entryName) | Out-Null
+    }
+} finally {
+    $zip.Dispose()
+}
 
 if (-not (Test-Path $pluginsDir)) { New-Item -ItemType Directory -Force -Path $pluginsDir | Out-Null }
 Copy-Item -Path $outPlugin -Destination (Join-Path $pluginsDir "SmartBuildingSim.sh3p") -Force
