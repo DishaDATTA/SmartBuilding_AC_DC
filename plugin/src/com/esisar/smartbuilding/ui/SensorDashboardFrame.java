@@ -82,7 +82,9 @@ public class SensorDashboardFrame extends JFrame {
             + "indoor_lux,indoor_temp_c,indoor_rh_pct,occupied,windows_open,blinds_closed,"
             + "lighting_w,hvac_w,appliance_w,total_power_w,cumulative_kwh");
         engine.simulationTimeSec = 0.0;
-        engine.stepRoom(getSelectedRoom(), 0.0);
+        for (RoomEnvironmentState r : rooms.values()) {
+            engine.stepRoom(r, 0.001);
+        }
         updateSensorReadings();
     }
 
@@ -290,7 +292,7 @@ public class SensorDashboardFrame extends JFrame {
     }
 
     private RoomEnvironmentState getSelectedRoom() {
-        String name = (String) roomSelector.getSelectedItem();
+        String name = (roomSelector != null) ? (String) roomSelector.getSelectedItem() : null;
         if (name != null && rooms.containsKey(name)) return rooms.get(name);
         return rooms.values().iterator().next();
     }
