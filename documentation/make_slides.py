@@ -179,14 +179,14 @@ def main():
 
     # SLIDE 5: AC vs DC Table & Plot
     s5 = prs.slides.add_slide(blank)
-    add_header(s5, "Preliminary AC vs. DC Comparison (Python)", "Identical 24h load profile (93.761 kWh) evaluated across 4 architectures", 5)
+    add_header(s5, "Preliminary AC vs. DC Comparison (Python)", "Identical 24h load profile (13.697 kWh) evaluated across 4 architectures", 5)
 
     rows_data = [
         ["Architecture", "Source (kWh)", "Eff. (%)", "vs. AC"],
-        ["230V AC (Grid, PF=0.92)", "107.170", "87.49%", "Baseline"],
-        ["48V DC (Grid Rectifier)", "170.653", "54.94%", "-59.24%"],
-        ["48V DC (Local PV Bus)", "161.986", "57.88%", "-51.15%"],
-        ["380V DC (Grid Rectifier)", "103.297", "90.77%", "+3.61%"],
+        ["230V AC (Grid, PF=0.92)", "15.719", "87.14%", "Baseline"],
+        ["48V DC (Grid Rectifier)", "17.605", "77.80%", "-12.00%"],
+        ["48V DC (Local PV Bus)", "16.177", "84.67%", "-2.91%"],
+        ["380V DC (Grid Rectifier)", "15.839", "86.48%", "-0.76%"],
     ]
     tbl_shape = s5.shapes.add_table(len(rows_data), 4, Inches(0.65), Inches(1.45), Inches(5.8), Inches(2.2))
     tbl = tbl_shape.table
@@ -207,10 +207,10 @@ def main():
                 cell.fill.fore_color.rgb = GREEN_BG
 
     add_bullets(s5, 0.65, 3.85, 5.8, 2.8, [
-        "Key takeaway: DC is not automatically better.",
-        "At 48V DC, ~6 kW HVAC loads on 15 m / 2.5 mm² wiring cause heavy I²R cable losses.",
-        "At 380V DC, current drops ~8× and redundant AC/DC stages are avoided → +3.61% net savings.",
-    ], font_size=14)
+        "Key takeaway: DC is not automatically better — it depends on voltage, load level, and converter sizing.",
+        "At 48V DC, peak HVAC currents on 15 m / 2.5 mm² wiring cause noticeable I²R cable losses (77.80%).",
+        "At 380V DC (86.48%), cable losses drop, but a 5 kW central rectifier running at light residential load offsets DC/DC gains.",
+    ], font_size=13.5)
     s5.shapes.add_picture(os.path.join(PLOTS, "09_efficiency_comparison.png"), Inches(6.75), Inches(1.45), width=Inches(5.9))
 
     # SLIDE 6: Sensitivity & Limitations

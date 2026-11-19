@@ -125,11 +125,12 @@ def step_room(room: RoomModel, dt_sec: float, hour: float, out_temp_c: float,
         err = room.hvac_setpoint_c - room.indoor_temp_c
         if abs(err) > 0.2:
             max_th = HVAC_MAX_ELEC_W * HVAC_COP
-            q_hvac = max(-max_th, min(max_th, err * 1200.0))
+            q_hvac = max(-max_th, min(max_th, err * 400.0))
             p_hvac = abs(q_hvac) / HVAC_COP
     room.hvac_power_w = p_hvac
 
-    c_room = RHO_AIR * CP_AIR * room.volume_m3 * 3.0
+    # Effective thermal mass (air + interior walls/floor/furniture)
+    c_room = RHO_AIR * CP_AIR * room.volume_m3 * 15.0
     q_solar = 0.0
     win_area = 0.0
     ghi = out_lux / 110.0

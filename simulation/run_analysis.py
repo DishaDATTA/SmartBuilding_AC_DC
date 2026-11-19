@@ -65,7 +65,11 @@ def run_24h_simulation(dt_min: int = 10):
         for r in rooms:
             r.hvac_on = at_home
             r.appliances_on = (r.name == "Kitchen") or (at_home and r.name in ("Living Room", "Bedroom 2"))
-            step_room(r, dt_sec, h, out_t, out_rh)
+            # Sub-step at 60 s for numerical stability of thermal/HVAC control
+            substeps = max(1, int(dt_sec // 60))
+            sub_dt = dt_sec / substeps
+            for _ in range(substeps):
+                step_room(r, sub_dt, h, out_t, out_rh)
 
         time_h.append(h)
         living_lux.append(rooms[0].indoor_lux)
