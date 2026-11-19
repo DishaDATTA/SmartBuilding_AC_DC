@@ -1,5 +1,6 @@
 package com.esisar.smartbuilding.ui;
 
+import javax.imageio.ImageIO;
 import javax.swing.JPanel;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -8,6 +9,9 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,6 +54,17 @@ public class HistoryChartPanel extends JPanel {
     public void clear() {
         samples.clear();
         repaint();
+    }
+
+    public void exportPng(File file) throws IOException {
+        int w = Math.max(600, getWidth());
+        int h = Math.max(220, getHeight());
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g2 = img.createGraphics();
+        setSize(w, h);
+        paint(g2);
+        g2.dispose();
+        ImageIO.write(img, "png", file);
     }
 
     @Override

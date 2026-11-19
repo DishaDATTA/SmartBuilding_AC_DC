@@ -102,6 +102,7 @@ public class SensorDashboardFrame extends JFrame {
         JButton btnPause = new JButton("Pause");
         JButton btnReset = new JButton("Reset");
         JButton btnExport = new JButton("Export CSV");
+        JButton btnExportPng = new JButton("Export Chart PNG");
         JButton btnMarkers = new JButton("Place 3D Markers");
         cmbSpeed = new JComboBox<>(new String[]{"1x (Real-time)", "60x (1 min/s)", "300x (5 min/s)"});
         cmbSpeed.setSelectedIndex(1);
@@ -110,6 +111,7 @@ public class SensorDashboardFrame extends JFrame {
         btnPause.addActionListener(e -> { running = false; simTimer.stop(); });
         btnReset.addActionListener(e -> resetSimulation());
         btnExport.addActionListener(e -> exportCsv());
+        btnExportPng.addActionListener(e -> exportChartPng());
         btnMarkers.addActionListener(e -> placeMarkersInHome());
         cmbSpeed.addActionListener(e -> {
             int idx = cmbSpeed.getSelectedIndex();
@@ -123,6 +125,7 @@ public class SensorDashboardFrame extends JFrame {
         simBar.add(cmbSpeed);
         simBar.add(btnMarkers);
         simBar.add(btnExport);
+        simBar.add(btnExportPng);
 
         // Scenario presets
         JButton btnScen1 = new JButton("Scenario 1: Daylight");
@@ -476,6 +479,21 @@ public class SensorDashboardFrame extends JFrame {
             if (name.equalsIgnoreCase(roomSelector.getItemAt(i))) {
                 roomSelector.setSelectedIndex(i);
                 return;
+            }
+        }
+    }
+
+    private void exportChartPng() {
+        File defaultDir = new File("C:\\Users\\KIIT\\Documents\\Sweet Home 3D\\SmartBuilding_AC_DC\\plots");
+        if (!defaultDir.exists()) defaultDir.mkdirs();
+        JFileChooser fc = new JFileChooser(defaultDir);
+        fc.setSelectedFile(new File(defaultDir, "dashboard_chart.png"));
+        if (fc.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                chartPanel.exportPng(fc.getSelectedFile());
+                JOptionPane.showMessageDialog(this, "Exported chart image to:\n" + fc.getSelectedFile().getAbsolutePath());
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Chart export failed: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
