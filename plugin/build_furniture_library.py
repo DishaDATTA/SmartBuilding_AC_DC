@@ -19,8 +19,8 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
     r, g, b = [c / 255.0 for c in rgb]
     ar, ag, ab = [c / 255.0 for c in accent_rgb]
     mtl = (
-        f"newmtl body\nKd {r:.3f} {g:.3f} {b:.3f}\nKa 0.2 0.2 0.2\nKs 0.1 0.1 0.1\nNs 10\n\n"
-        f"newmtl accent\nKd {ar:.3f} {ag:.3f} {ab:.3f}\nKa 0.2 0.2 0.2\nKs 0.3 0.3 0.3\nNs 30\n"
+        f"newmtl body\nKa 0.200 0.200 0.200\nKd {r:.3f} {g:.3f} {b:.3f}\nKs 0.100 0.100 0.100\nNs 10.0\nd 1.0\nillum 2\n\n"
+        f"newmtl accent\nKa 0.200 0.200 0.200\nKd {ar:.3f} {ag:.3f} {ab:.3f}\nKs 0.300 0.300 0.300\nNs 30.0\nd 1.0\nillum 2\n"
     )
 
     def box_verts_faces(x0, y0, z0, x1, y1, z1, v_offset, n_offset, mat):
@@ -47,12 +47,12 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
         faces = [
             f"g {mat}",
             f"usemtl {mat}",
-            f"f {i+0}//{n+0} {i+1}//{n+0} {i+2}//{n+0}", f"f {i+0}//{n+0} {i+2}//{n+0} {i+3}//{n+0}",
-            f"f {i+4}//{n+1} {i+7}//{n+1} {i+6}//{n+1}", f"f {i+4}//{n+1} {i+6}//{n+1} {i+5}//{n+1}",
-            f"f {i+0}//{n+2} {i+4}//{n+2} {i+5}//{n+2}", f"f {i+0}//{n+2} {i+5}//{n+2} {i+1}//{n+2}",
-            f"f {i+2}//{n+3} {i+6}//{n+3} {i+7}//{n+3}", f"f {i+2}//{n+3} {i+7}//{n+3} {i+3}//{n+3}",
-            f"f {i+1}//{n+4} {i+5}//{n+4} {i+6}//{n+4}", f"f {i+1}//{n+4} {i+6}//{n+4} {i+2}//{n+4}",
-            f"f {i+3}//{n+5} {i+7}//{n+5} {i+4}//{n+5}", f"f {i+3}//{n+5} {i+4}//{n+5} {i+0}//{n+5}",
+            f"f {i+0}/1/{n+0} {i+1}/1/{n+0} {i+2}/1/{n+0}", f"f {i+0}/1/{n+0} {i+2}/1/{n+0} {i+3}/1/{n+0}",
+            f"f {i+4}/1/{n+1} {i+7}/1/{n+1} {i+6}/1/{n+1}", f"f {i+4}/1/{n+1} {i+6}/1/{n+1} {i+5}/1/{n+1}",
+            f"f {i+0}/1/{n+2} {i+4}/1/{n+2} {i+5}/1/{n+2}", f"f {i+0}/1/{n+2} {i+5}/1/{n+2} {i+1}/1/{n+2}",
+            f"f {i+2}/1/{n+3} {i+6}/1/{n+3} {i+7}/1/{n+3}", f"f {i+2}/1/{n+3} {i+7}/1/{n+3} {i+3}/1/{n+3}",
+            f"f {i+1}/1/{n+4} {i+5}/1/{n+4} {i+6}/1/{n+4}", f"f {i+1}/1/{n+4} {i+6}/1/{n+4} {i+2}/1/{n+4}",
+            f"f {i+3}/1/{n+5} {i+7}/1/{n+5} {i+4}/1/{n+5}", f"f {i+3}/1/{n+5} {i+4}/1/{n+5} {i+0}/1/{n+5}",
         ]
         return verts, normals, faces
 
@@ -64,10 +64,10 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
     v2, n2, f2 = box_verts_faces(-hw * 0.85, h * 0.92, -hd * 0.85, hw * 0.85, h, hd * 0.85, 17, 13, "accent")
 
     mtl = (
-        f"newmtl stand\nKd 0.250 0.280 0.330\nKa 0.2 0.2 0.2\nKs 0.1 0.1 0.1\nNs 10\n\n"
+        f"newmtl stand\nKa 0.200 0.200 0.200\nKd 0.250 0.280 0.330\nKs 0.100 0.100 0.100\nNs 10.0\nd 1.0\nillum 2\n\n"
         + mtl
     )
-    obj = "\n".join([f"mtllib {name}.mtl"] + v_stand + v1 + v2 + n_stand + n1 + n2 + f_stand + f1 + f2) + "\n"
+    obj = "\n".join([f"mtllib {name}.mtl", "vt 0.000 0.000"] + v_stand + v1 + v2 + n_stand + n1 + n2 + f_stand + f1 + f2) + "\n"
     return obj, mtl
 
 
