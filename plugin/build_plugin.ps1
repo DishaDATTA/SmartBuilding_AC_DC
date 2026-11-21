@@ -41,3 +41,16 @@ try {
 if (-not (Test-Path $pluginsDir)) { New-Item -ItemType Directory -Force -Path $pluginsDir | Out-Null }
 Copy-Item -Path $outPlugin -Destination (Join-Path $pluginsDir "SmartBuildingSim.sh3p") -Force
 Write-Host "Deployed to $pluginsDir\SmartBuildingSim.sh3p"
+
+# Build & deploy platform-wide Smart Sensors & Actuators Furniture Library (.sh3f)
+$libScript = Join-Path $root "build_furniture_library.py"
+$outSh3f = Join-Path $buildDir "SmartBuildingDevices.sh3f"
+$furnitureDir = "$env:APPDATA\eTeks\Sweet Home 3D\furniture"
+if (Test-Path $libScript) {
+    Write-Host "Building SmartBuildingDevices.sh3f furniture library..."
+    & python $libScript
+    if ($LASTEXITCODE -ne 0) { throw "build_furniture_library.py failed" }
+    if (-not (Test-Path $furnitureDir)) { New-Item -ItemType Directory -Force -Path $furnitureDir | Out-Null }
+    Copy-Item -Path $outSh3f -Destination (Join-Path $furnitureDir "SmartBuildingDevices.sh3f") -Force
+    Write-Host "Deployed to $furnitureDir\SmartBuildingDevices.sh3f"
+}

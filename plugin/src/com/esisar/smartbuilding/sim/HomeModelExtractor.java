@@ -17,11 +17,44 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Extracts room geometry, windows, lights, and appliances from a Sweet Home 3D Home
- * and manages virtual sensor placement & 3D marker synchronization.
+ * Extracts room geometry, windows, lights, appliances, and catalog-placed
+ * Smart Sensors / Smart Actuators from ANY Sweet Home 3D Home model.
  */
 public class HomeModelExtractor {
     public static final String SENSOR_PREFIX = "[SENSOR:";
+
+    public static SensorType detectSensorType(HomePieceOfFurniture piece) {
+        String cid = piece.getCatalogId() != null ? piece.getCatalogId().toLowerCase() : "";
+        String name = piece.getName() != null ? piece.getName().toLowerCase() : "";
+
+        if (cid.equals("esisar#sensor_lux") || name.contains("light sensor") || name.contains("[sensor:lux]")) {
+            return SensorType.LUX;
+        }
+        if (cid.equals("esisar#sensor_temp") || name.contains("temperature sensor") || name.contains("[sensor:temperature]")) {
+            return SensorType.TEMPERATURE;
+        }
+        if (cid.equals("esisar#sensor_hum") || name.contains("humidity sensor") || name.contains("[sensor:humidity]")) {
+            return SensorType.HUMIDITY;
+        }
+        if (cid.equals("esisar#sensor_occ") || name.contains("occupancy") || name.contains("pir sensor") || name.contains("[sensor:occupancy]")) {
+            return SensorType.OCCUPANCY;
+        }
+        if (cid.equals("esisar#sensor_pwr") || name.contains("power meter") || name.contains("[sensor:power]")) {
+            return SensorType.POWER;
+        }
+        return null;
+    }
+
+    public static boolean isSmartActuator(HomePieceOfFurniture piece) {
+        String cid = piece.getCatalogId() != null ? piece.getCatalogId().toLowerCase() : "";
+        String name = piece.getName() != null ? piece.getName().toLowerCase() : "";
+        return cid.startsWith("esisar#act_")
+            || name.contains("smart led actuator")
+            || name.contains("smart hvac")
+            || name.contains("motorized blind")
+            || name.contains("smart plug")
+            || name.contains("spe + podl");
+    }
 
     public static Map<String, RoomEnvironmentState> extractRooms(Home home) {
         Map<String, RoomEnvironmentState> map = new LinkedHashMap<>();
@@ -50,18 +83,17 @@ public class HomeModelExtractor {
                 cx /= pts.length;
                 cy /= pts.length;
             }
-            // Approximate exterior wall area as ~45% of perimeter * wallHeight
             double extWallArea = perimeterM * 0.45 * wallHeightM;
             map.put(name, new RoomEnvironmentState(name, areaM2, volumeM3, extWallArea, cx, cy));
         }
 
         if (map.isEmpty()) {
-            map.put("Default Room", new RoomEnvironmentState("Default Room", 20.0, 50.0, 18.0, 250f, 250f));
+            map.put("Default Space", new RoomEnvironmentState("Default Space", 20.0, 50.0, 18.0, 250f, 250f));
         }
 
-        // Associate windows, lights, and appliances to rooms
+        // Associate windows, lights, appliances, and catalog actuators with rooms
         for (HomePieceOfFurniture piece : home.getFurniture()) {
-            if (piece.getName() != null && piece.getName().startsWith(SENSOR_PREFIX)) {
+            if (detectSensorType(piece) != null) {
                 continue;
             }
             RoomEnvironmentState targetRoom = findContainingRoom(home, map, piece.getX(), piece.getY());
@@ -70,19 +102,28 @@ public class HomeModelExtractor {
             }
 
             String pName = piece.getName() != null ? piece.getName() : "Item";
+            String lower = pName.toLowerCase();
+            String cid = piece.getCatalogId() != null ? piece.getCatalogId().toLowerCase() : "";
+
             if (piece instanceof HomeDoorOrWindow || piece.isDoorOrWindow()) {
-                if (pName.toLowerCase().contains("window")) {
+                if (lower.contains("window")) {
                     double winAreaM2 = (piece.getWidth() / 100.0) * (piece.getHeight() / 100.0) * 0.75;
                     String orient = inferOrientation(pName, piece.getAngle());
                     targetRoom.windows.add(new RoomEnvironmentState.WindowState(
                         pName, piece.getX(), piece.getY(), Math.max(0.4, winAreaM2), orient));
                 }
-            } else if (piece instanceof HomeLight) {
+            } else if (piece instanceof HomeLight || cid.equals("esisar#act_led") || lower.contains("smart led")) {
                 targetRoom.lights.add(new RoomEnvironmentState.LightState(pName, 12.0));
+            } else if (cid.equals("esisar#act_hvac") || lower.contains("smart hvac")) {
+                targetRoom.hvacOn = true;
+            } else if (cid.equals("esisar#act_plug") || lower.contains("smart plug")) {
+                targetRoom.appliances.add(new RoomEnvironmentState.ApplianceState(pName, 100.0, true));
+            } else if (cid.equals("esisar#act_spe") || lower.contains("spe + podl")) {
+                targetRoom.appliances.add(new RoomEnvironmentState.ApplianceState(pName, 5.0, true));
             } else {
                 double powerW = inferAppliancePower(pName);
                 if (powerW > 0.0) {
-                    boolean defaultOn = pName.toLowerCase().contains("fridge");
+                    boolean defaultOn = lower.contains("fridge");
                     targetRoom.appliances.add(new RoomEnvironmentState.ApplianceState(pName, powerW, defaultOn));
                 }
             }
@@ -90,53 +131,71 @@ public class HomeModelExtractor {
         return map;
     }
 
-    public static List<VirtualSensor> createDefaultSensors(Map<String, RoomEnvironmentState> rooms) {
+    /**
+     * Scans the active Home for all sensors dragged from the Smart Sensors catalog.
+     */
+    public static List<VirtualSensor> extractPlacedSensors(Home home, Map<String, RoomEnvironmentState> rooms) {
         List<VirtualSensor> sensors = new ArrayList<>();
-        int idx = 1;
-        for (RoomEnvironmentState r : rooms.values()) {
-            sensors.add(new VirtualSensor(String.format("S-LUX-%02d", idx), SensorType.LUX, r.roomName, r.centerXCm, r.centerYCm, 85f, 1.0));
-            sensors.add(new VirtualSensor(String.format("S-TMP-%02d", idx), SensorType.TEMPERATURE, r.roomName, r.centerXCm, r.centerYCm, 120f, 1.0));
-            sensors.add(new VirtualSensor(String.format("S-HUM-%02d", idx), SensorType.HUMIDITY, r.roomName, r.centerXCm, r.centerYCm, 120f, 1.0));
-            sensors.add(new VirtualSensor(String.format("S-OCC-%02d", idx), SensorType.OCCUPANCY, r.roomName, r.centerXCm, r.centerYCm, 220f, 1.0));
-            sensors.add(new VirtualSensor(String.format("S-PWR-%02d", idx), SensorType.POWER, r.roomName, r.centerXCm, r.centerYCm, 150f, 1.0));
-            idx++;
+        Map<SensorType, Integer> counts = new LinkedHashMap<>();
+        for (HomePieceOfFurniture piece : home.getFurniture()) {
+            SensorType type = detectSensorType(piece);
+            if (type == null) continue;
+
+            int n = counts.getOrDefault(type, 0) + 1;
+            counts.put(type, n);
+            RoomEnvironmentState room = findContainingRoom(home, rooms, piece.getX(), piece.getY());
+            String roomName = room != null ? room.roomName : rooms.keySet().iterator().next();
+            String id = String.format("S-%s-%02d", type.name().substring(0, 3), n);
+            sensors.add(new VirtualSensor(id, type, roomName, piece.getX(), piece.getY(), piece.getElevation(), 1.0));
         }
         return sensors;
     }
 
     /**
-     * Places a small visible 3D marker in Sweet Home 3D for a virtual sensor.
+     * Places a catalog sensor piece (or fallback marker) into the Sweet Home 3D Home.
      */
-    public static void placeSensorMarkerInHome(Home home, UserPreferences preferences, VirtualSensor sensor) {
-        String markerName = SENSOR_PREFIX + sensor.getType().name() + "] " + sensor.getId();
-        for (HomePieceOfFurniture p : home.getFurniture()) {
-            if (markerName.equals(p.getName())) {
-                return;
-            }
+    public static void placeSensorInHome(Home home, UserPreferences preferences, SensorType type, float x, float y, float z) {
+        CatalogPieceOfFurniture template = findCatalogSensorTemplate(preferences, type);
+        if (template != null) {
+            HomePieceOfFurniture piece = new HomePieceOfFurniture(template);
+            piece.setX(x);
+            piece.setY(y);
+            piece.setElevation(z);
+            home.addPieceOfFurniture(piece);
+            return;
         }
-        CatalogPieceOfFurniture template = findAnySmallBox(preferences);
-        if (template == null) return;
-        HomePieceOfFurniture marker = new HomePieceOfFurniture(template);
-        marker.setName(markerName);
-        marker.setWidth(18f);
-        marker.setDepth(18f);
-        marker.setHeight(18f);
-        marker.setX(sensor.getXCm());
-        marker.setY(sensor.getYCm());
-        marker.setElevation(sensor.getZCm());
-        marker.setColor(colorForType(sensor.getType()));
+        // Fallback if .sh3f library isn't loaded
+        CatalogPieceOfFurniture box = findAnySmallBox(preferences);
+        if (box == null) return;
+        HomePieceOfFurniture marker = new HomePieceOfFurniture(box);
+        marker.setName(SENSOR_PREFIX + type.name() + "]");
+        marker.setWidth(14f);
+        marker.setDepth(14f);
+        marker.setHeight(14f);
+        marker.setX(x);
+        marker.setY(y);
+        marker.setElevation(z);
         home.addPieceOfFurniture(marker);
     }
 
-    private static Integer colorForType(SensorType type) {
+    private static CatalogPieceOfFurniture findCatalogSensorTemplate(UserPreferences prefs, SensorType type) {
+        if (prefs == null) return null;
+        String targetId;
         switch (type) {
-            case LUX: return 0xFFD54F;
-            case TEMPERATURE: return 0xEF5350;
-            case HUMIDITY: return 0x42A5F5;
-            case OCCUPANCY: return 0x66BB6A;
-            case POWER: return 0xAB47BC;
-            default: return 0x90A4AE;
+            case LUX: targetId = "esisar#sensor_lux"; break;
+            case TEMPERATURE: targetId = "esisar#sensor_temp"; break;
+            case HUMIDITY: targetId = "esisar#sensor_hum"; break;
+            case OCCUPANCY: targetId = "esisar#sensor_occ"; break;
+            default: targetId = "esisar#sensor_pwr"; break;
         }
+        for (FurnitureCategory cat : prefs.getFurnitureCatalog().getCategories()) {
+            for (CatalogPieceOfFurniture p : cat.getFurniture()) {
+                if (targetId.equalsIgnoreCase(p.getId())) {
+                    return p;
+                }
+            }
+        }
+        return null;
     }
 
     private static CatalogPieceOfFurniture findAnySmallBox(UserPreferences prefs) {
@@ -151,14 +210,13 @@ public class HomeModelExtractor {
         return null;
     }
 
-    private static RoomEnvironmentState findContainingRoom(Home home, Map<String, RoomEnvironmentState> map, float x, float y) {
+    public static RoomEnvironmentState findContainingRoom(Home home, Map<String, RoomEnvironmentState> map, float x, float y) {
         for (Room room : home.getRooms()) {
             if (room.containsPoint(x, y, 25f)) {
                 String name = room.getName() != null ? room.getName().trim() : "";
                 if (map.containsKey(name)) return map.get(name);
             }
         }
-        // Fallback: nearest room center
         RoomEnvironmentState best = null;
         double bestDist = Double.MAX_VALUE;
         for (RoomEnvironmentState r : map.values()) {

@@ -5,7 +5,10 @@ import com.esisar.smartbuilding.sim.HomeModelExtractor;
 import com.esisar.smartbuilding.sim.RoomEnvironmentState;
 import com.esisar.smartbuilding.sim.SensorType;
 import com.esisar.smartbuilding.sim.VirtualSensor;
+import com.eteks.sweethome3d.model.CollectionEvent;
+import com.eteks.sweethome3d.model.CollectionListener;
 import com.eteks.sweethome3d.model.Home;
+import com.eteks.sweethome3d.model.HomePieceOfFurniture;
 import com.eteks.sweethome3d.model.UserPreferences;
 
 import javax.swing.BorderFactory;
@@ -72,11 +75,25 @@ public class SensorDashboardFrame extends JFrame {
         refreshAllViews();
 
         simTimer = new Timer(500, e -> stepSimulation(0.5 * simSpeedFactor));
+
+        // Live sync when user drags/drops/deletes sensors or actuators in Sweet Home 3D
+        home.addFurnitureListener(new CollectionListener<HomePieceOfFurniture>() {
+            @Override
+            public void collectionChanged(CollectionEvent<HomePieceOfFurniture> ev) {
+                syncSensorsFromHome();
+            }
+        });
+    }
+
+    private void syncSensorsFromHome() {
+        this.sensors = HomeModelExtractor.extractPlacedSensors(home, rooms);
+        updateSensorReadings();
+        refreshAllViews();
     }
 
     private void initModel() {
         this.rooms = HomeModelExtractor.extractRooms(home);
-        this.sensors = HomeModelExtractor.createDefaultSensors(rooms);
+        this.sensors = HomeModelExtractor.extractPlacedSensors(home, rooms);
         this.csvRows.clear();
         this.csvRows.add("sim_time_sec,time_of_day_h,room,outdoor_lux,outdoor_temp_c,outdoor_rh_pct,"
             + "indoor_lux,indoor_temp_c,indoor_rh_pct,occupied,windows_open,blinds_closed,"
@@ -400,27 +417,30 @@ public class SensorDashboardFrame extends JFrame {
     private void addSensorToSelectedRoom() {
         RoomEnvironmentState r = getSelectedRoom();
         SensorType type = (SensorType) cmbAddSensorType.getSelectedItem();
-        String id = String.format("S-%s-%03d", type.name().substring(0, 3), customSensorSeq++);
-        VirtualSensor s = new VirtualSensor(id, type, r.roomName, r.centerXCm, r.centerYCm, 110f, 1.0);
-        sensors.add(s);
-        HomeModelExtractor.placeSensorMarkerInHome(home, preferences, s);
-        updateSensorReadings();
-        refreshAllViews();
+        HomeModelExtractor.placeSensorInHome(home, preferences, type, r.centerXCm, r.centerYCm, 140f);
+        syncSensorsFromHome();
     }
 
     private void removeSelectedSensor() {
         int row = sensorTable.getSelectedRow();
         if (row >= 0 && row < sensors.size()) {
-            sensors.remove(row);
-            refreshAllViews();
+            VirtualSensor target = sensors.get(row);
+            for (HomePieceOfFurniture p : new ArrayList<>(home.getFurniture())) {
+                if (HomeModelExtractor.detectSensorType(p) == target.getType()
+                        && Math.abs(p.getX() - target.getXCm()) < 1.0f
+                        && Math.abs(p.getY() - target.getYCm()) < 1.0f) {
+                    home.deletePieceOfFurniture(p);
+                    break;
+                }
+            }
+            syncSensorsFromHome();
         }
     }
 
     private void placeMarkersInHome() {
-        for (VirtualSensor s : sensors) {
-            HomeModelExtractor.placeSensorMarkerInHome(home, preferences, s);
-        }
-        JOptionPane.showMessageDialog(this, "Placed/updated " + sensors.size() + " 3D sensor markers in Sweet Home 3D.");
+        syncSensorsFromHome();
+        JOptionPane.showMessageDialog(this, "Synced " + sensors.size() + " catalog sensor(s) from your building.\n"
+            + "Tip: Drag sensors/actuators directly from the 'Smart Sensors' & 'Smart Actuators' catalog folders!");
     }
 
     private void resetSimulation() {
