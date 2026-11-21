@@ -35,15 +35,15 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
             f"v {x0:.3f} {y1:.3f} {z1:.3f}",
         ]
         i = v_offset
-        # Outward-facing CCW winding for right-handed Y-up coordinates
+        # Triangulated outward-facing CCW faces
         faces = [
             f"usemtl {mat}",
-            f"f {i+0} {i+1} {i+2} {i+3}",  # Bottom (-Y)
-            f"f {i+4} {i+7} {i+6} {i+5}",  # Top (+Y)
-            f"f {i+0} {i+4} {i+5} {i+1}",  # Back (-Z)
-            f"f {i+2} {i+6} {i+7} {i+3}",  # Front (+Z)
-            f"f {i+1} {i+5} {i+6} {i+2}",  # Right (+X)
-            f"f {i+3} {i+7} {i+4} {i+0}",  # Left (-X)
+            f"f {i+0} {i+1} {i+2}", f"f {i+0} {i+2} {i+3}",  # Bottom (-Y)
+            f"f {i+4} {i+7} {i+6}", f"f {i+4} {i+6} {i+5}",  # Top (+Y)
+            f"f {i+0} {i+4} {i+5}", f"f {i+0} {i+5} {i+1}",  # Back (-Z)
+            f"f {i+2} {i+6} {i+7}", f"f {i+2} {i+7} {i+3}",  # Front (+Z)
+            f"f {i+1} {i+5} {i+6}", f"f {i+1} {i+6} {i+2}",  # Right (+X)
+            f"f {i+3} {i+7} {i+4}", f"f {i+3} {i+4} {i+0}",  # Left (-X)
         ]
         return verts, faces
 
@@ -179,6 +179,7 @@ def main():
             f"elevation#{idx}={dev['elev']}",
             f"movable#{idx}=true",
             f"doorOrWindow#{idx}=false",
+            f"backFaceShown#{idx}=true",
             "",
         ])
 
