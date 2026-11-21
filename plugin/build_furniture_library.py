@@ -23,7 +23,7 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
         f"newmtl accent\nKd {ar:.3f} {ag:.3f} {ab:.3f}\nKa 0.2 0.2 0.2\nKs 0.3 0.3 0.3\nNs 30\n"
     )
 
-    def box_verts_faces(x0, y0, z0, x1, y1, z1, v_offset, mat):
+    def box_verts_faces(x0, y0, z0, x1, y1, z1, v_offset, n_offset, mat):
         verts = [
             f"v {x0:.3f} {y0:.3f} {z0:.3f}",
             f"v {x1:.3f} {y0:.3f} {z0:.3f}",
@@ -34,24 +34,40 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
             f"v {x1:.3f} {y1:.3f} {z1:.3f}",
             f"v {x0:.3f} {y1:.3f} {z1:.3f}",
         ]
-        i = v_offset
-        # Triangulated outward-facing CCW faces
-        faces = [
-            f"usemtl {mat}",
-            f"f {i+0} {i+1} {i+2}", f"f {i+0} {i+2} {i+3}",  # Bottom (-Y)
-            f"f {i+4} {i+7} {i+6}", f"f {i+4} {i+6} {i+5}",  # Top (+Y)
-            f"f {i+0} {i+4} {i+5}", f"f {i+0} {i+5} {i+1}",  # Back (-Z)
-            f"f {i+2} {i+6} {i+7}", f"f {i+2} {i+7} {i+3}",  # Front (+Z)
-            f"f {i+1} {i+5} {i+6}", f"f {i+1} {i+6} {i+2}",  # Right (+X)
-            f"f {i+3} {i+7} {i+4}", f"f {i+3} {i+4} {i+0}",  # Left (-X)
+        normals = [
+            "vn 0.0 -1.0 0.0",
+            "vn 0.0 1.0 0.0",
+            "vn 0.0 0.0 -1.0",
+            "vn 0.0 0.0 1.0",
+            "vn 1.0 0.0 0.0",
+            "vn -1.0 0.0 0.0",
         ]
-        return verts, faces
+        i = v_offset
+        n = n_offset
+        faces = [
+            f"g {mat}",
+            f"usemtl {mat}",
+            f"f {i+0}//{n+0} {i+1}//{n+0} {i+2}//{n+0}", f"f {i+0}//{n+0} {i+2}//{n+0} {i+3}//{n+0}",
+            f"f {i+4}//{n+1} {i+7}//{n+1} {i+6}//{n+1}", f"f {i+4}//{n+1} {i+6}//{n+1} {i+5}//{n+1}",
+            f"f {i+0}//{n+2} {i+4}//{n+2} {i+5}//{n+2}", f"f {i+0}//{n+2} {i+5}//{n+2} {i+1}//{n+2}",
+            f"f {i+2}//{n+3} {i+6}//{n+3} {i+7}//{n+3}", f"f {i+2}//{n+3} {i+7}//{n+3} {i+3}//{n+3}",
+            f"f {i+1}//{n+4} {i+5}//{n+4} {i+6}//{n+4}", f"f {i+1}//{n+4} {i+6}//{n+4} {i+2}//{n+4}",
+            f"f {i+3}//{n+5} {i+7}//{n+5} {i+4}//{n+5}", f"f {i+3}//{n+5} {i+4}//{n+5} {i+0}//{n+5}",
+        ]
+        return verts, normals, faces
 
     hw, hd = w / 2.0, d / 2.0
-    v1, f1 = box_verts_faces(-hw, 0.0, -hd, hw, h * 0.78, hd, 1, "body")
-    v2, f2 = box_verts_faces(-hw * 0.85, h * 0.78, -hd * 0.85, hw * 0.85, h, hd * 0.85, 9, "accent")
+    # Base/stand from floor (y=0) up to y=h*0.72, and bright colored sensor/actuator head on top
+    shw, shd = max(2.5, hw * 0.25), max(2.5, hd * 0.25)
+    v_stand, n_stand, f_stand = box_verts_faces(-shw, 0.0, -shd, shw, h * 0.72, shd, 1, 1, "stand")
+    v1, n1, f1 = box_verts_faces(-hw, h * 0.72, -hd, hw, h * 0.92, hd, 9, 7, "body")
+    v2, n2, f2 = box_verts_faces(-hw * 0.85, h * 0.92, -hd * 0.85, hw * 0.85, h, hd * 0.85, 17, 13, "accent")
 
-    obj = "\n".join([f"mtllib {name}.mtl"] + v1 + v2 + f1 + f2) + "\n"
+    mtl = (
+        f"newmtl stand\nKd 0.250 0.280 0.330\nKa 0.2 0.2 0.2\nKs 0.1 0.1 0.1\nNs 10\n\n"
+        + mtl
+    )
+    obj = "\n".join([f"mtllib {name}.mtl"] + v_stand + v1 + v2 + n_stand + n1 + n2 + f_stand + f1 + f2) + "\n"
     return obj, mtl
 
 
@@ -67,40 +83,40 @@ def make_icon_png(path: str, bg_rgb: tuple, badge_text: str):
 
 
 DEVICES = [
-    # Smart Sensors (sized & colored as clear 3D markers)
+    # Smart Sensors (floor-standing 3D sensor beacons so they are always clearly visible in 3D)
     {
         "id": "esisar#sensor_lux",
         "name": "Light Sensor (Lux)",
         "category": "Smart Sensors",
-        "w": 22.0, "d": 22.0, "h": 14.0, "elev": 180.0,
+        "w": 26.0, "d": 26.0, "h": 115.0, "elev": 0.0,
         "body": (245, 158, 11), "accent": (254, 240, 138), "badge": "LUX",
     },
     {
         "id": "esisar#sensor_temp",
         "name": "Temperature Sensor",
         "category": "Smart Sensors",
-        "w": 18.0, "d": 12.0, "h": 22.0, "elev": 140.0,
+        "w": 26.0, "d": 26.0, "h": 115.0, "elev": 0.0,
         "body": (220, 38, 38), "accent": (254, 202, 202), "badge": "TMP",
     },
     {
         "id": "esisar#sensor_hum",
         "name": "Humidity Sensor",
         "category": "Smart Sensors",
-        "w": 18.0, "d": 12.0, "h": 22.0, "elev": 140.0,
+        "w": 26.0, "d": 26.0, "h": 115.0, "elev": 0.0,
         "body": (37, 99, 235), "accent": (191, 219, 254), "badge": "RH%",
     },
     {
         "id": "esisar#sensor_occ",
         "name": "Occupancy PIR Sensor",
         "category": "Smart Sensors",
-        "w": 24.0, "d": 24.0, "h": 14.0, "elev": 210.0,
+        "w": 28.0, "d": 28.0, "h": 125.0, "elev": 0.0,
         "body": (22, 163, 74), "accent": (187, 247, 208), "badge": "OCC",
     },
     {
         "id": "esisar#sensor_pwr",
         "name": "Power Meter Sensor",
         "category": "Smart Sensors",
-        "w": 18.0, "d": 16.0, "h": 20.0, "elev": 60.0,
+        "w": 26.0, "d": 26.0, "h": 95.0, "elev": 0.0,
         "body": (124, 58, 237), "accent": (221, 214, 254), "badge": "PWR",
     },
     # Smart Actuators
