@@ -35,14 +35,15 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
             f"v {x0:.3f} {y1:.3f} {z1:.3f}",
         ]
         i = v_offset
+        # Outward-facing CCW winding for right-handed Y-up coordinates
         faces = [
             f"usemtl {mat}",
-            f"f {i+0} {i+3} {i+2} {i+1}",
-            f"f {i+4} {i+5} {i+6} {i+7}",
-            f"f {i+0} {i+1} {i+5} {i+4}",
-            f"f {i+2} {i+3} {i+7} {i+6}",
-            f"f {i+1} {i+2} {i+6} {i+5}",
-            f"f {i+3} {i+0} {i+4} {i+7}",
+            f"f {i+0} {i+1} {i+2} {i+3}",  # Bottom (-Y)
+            f"f {i+4} {i+7} {i+6} {i+5}",  # Top (+Y)
+            f"f {i+0} {i+4} {i+5} {i+1}",  # Back (-Z)
+            f"f {i+2} {i+6} {i+7} {i+3}",  # Front (+Z)
+            f"f {i+1} {i+5} {i+6} {i+2}",  # Right (+X)
+            f"f {i+3} {i+7} {i+4} {i+0}",  # Left (-X)
         ]
         return verts, faces
 
@@ -66,77 +67,77 @@ def make_icon_png(path: str, bg_rgb: tuple, badge_text: str):
 
 
 DEVICES = [
-    # Smart Sensors
+    # Smart Sensors (sized & colored as clear 3D markers)
     {
         "id": "esisar#sensor_lux",
         "name": "Light Sensor (Lux)",
         "category": "Smart Sensors",
-        "w": 12.0, "d": 12.0, "h": 4.0, "elev": 250.0,
-        "body": (245, 245, 245), "accent": (245, 158, 11), "badge": "LUX",
+        "w": 22.0, "d": 22.0, "h": 14.0, "elev": 180.0,
+        "body": (245, 158, 11), "accent": (254, 240, 138), "badge": "LUX",
     },
     {
         "id": "esisar#sensor_temp",
         "name": "Temperature Sensor",
         "category": "Smart Sensors",
-        "w": 10.0, "d": 4.0, "h": 12.0, "elev": 140.0,
-        "body": (248, 250, 252), "accent": (220, 38, 38), "badge": "TMP",
+        "w": 18.0, "d": 12.0, "h": 22.0, "elev": 140.0,
+        "body": (220, 38, 38), "accent": (254, 202, 202), "badge": "TMP",
     },
     {
         "id": "esisar#sensor_hum",
         "name": "Humidity Sensor",
         "category": "Smart Sensors",
-        "w": 10.0, "d": 4.0, "h": 12.0, "elev": 140.0,
-        "body": (248, 250, 252), "accent": (37, 99, 235), "badge": "RH%",
+        "w": 18.0, "d": 12.0, "h": 22.0, "elev": 140.0,
+        "body": (37, 99, 235), "accent": (191, 219, 254), "badge": "RH%",
     },
     {
         "id": "esisar#sensor_occ",
         "name": "Occupancy PIR Sensor",
         "category": "Smart Sensors",
-        "w": 14.0, "d": 14.0, "h": 6.0, "elev": 250.0,
-        "body": (245, 245, 245), "accent": (22, 163, 74), "badge": "OCC",
+        "w": 24.0, "d": 24.0, "h": 14.0, "elev": 210.0,
+        "body": (22, 163, 74), "accent": (187, 247, 208), "badge": "OCC",
     },
     {
         "id": "esisar#sensor_pwr",
         "name": "Power Meter Sensor",
         "category": "Smart Sensors",
-        "w": 10.0, "d": 8.0, "h": 12.0, "elev": 30.0,
-        "body": (241, 245, 249), "accent": (124, 58, 237), "badge": "PWR",
+        "w": 18.0, "d": 16.0, "h": 20.0, "elev": 60.0,
+        "body": (124, 58, 237), "accent": (221, 214, 254), "badge": "PWR",
     },
     # Smart Actuators
     {
         "id": "esisar#act_led",
         "name": "Smart LED Actuator",
         "category": "Smart Actuators",
-        "w": 26.0, "d": 26.0, "h": 5.0, "elev": 252.0,
-        "body": (226, 232, 240), "accent": (253, 224, 71), "badge": "LED",
+        "w": 32.0, "d": 32.0, "h": 8.0, "elev": 240.0,
+        "body": (250, 204, 21), "accent": (255, 255, 255), "badge": "LED",
     },
     {
         "id": "esisar#act_hvac",
         "name": "Smart HVAC Split Unit",
         "category": "Smart Actuators",
-        "w": 85.0, "d": 22.0, "h": 28.0, "elev": 210.0,
-        "body": (248, 250, 252), "accent": (14, 165, 233), "badge": "HVAC",
+        "w": 90.0, "d": 24.0, "h": 30.0, "elev": 205.0,
+        "body": (14, 165, 233), "accent": (248, 250, 252), "badge": "HVAC",
     },
     {
         "id": "esisar#act_blind",
         "name": "Motorized Blind Actuator",
         "category": "Smart Actuators",
-        "w": 18.0, "d": 10.0, "h": 10.0, "elev": 215.0,
-        "body": (203, 213, 225), "accent": (71, 85, 105), "badge": "BLD",
+        "w": 24.0, "d": 14.0, "h": 16.0, "elev": 205.0,
+        "body": (71, 85, 105), "accent": (203, 213, 225), "badge": "BLD",
     },
     {
         "id": "esisar#act_plug",
         "name": "Smart Plug Actuator",
         "category": "Smart Actuators",
-        "w": 8.0, "d": 6.0, "h": 10.0, "elev": 30.0,
-        "body": (248, 250, 252), "accent": (13, 148, 136), "badge": "PLG",
+        "w": 16.0, "d": 14.0, "h": 18.0, "elev": 40.0,
+        "body": (13, 148, 136), "accent": (204, 251, 241), "badge": "PLG",
     },
     {
         "id": "esisar#act_spe",
         "name": "SPE + PoDL Node (1000BASE-T1)",
         "category": "Smart Actuators",
-        "w": 16.0, "d": 12.0, "h": 5.0, "elev": 240.0,
-        "body": (30, 41, 59), "accent": (99, 102, 241), "badge": "SPE",
+        "w": 24.0, "d": 18.0, "h": 12.0, "elev": 210.0,
+        "body": (99, 102, 241), "accent": (30, 41, 59), "badge": "SPE",
     },
 ]
 
