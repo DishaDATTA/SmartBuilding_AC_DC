@@ -1,6 +1,7 @@
 """
 Generates the 5-slide 'My Final Year Project in 180s' mid-term defense PowerPoint (.pptx)
-matching the Grenoble INP - ESISAR slide layout and the energy-constrained smart-building framing.
+aligned with the supervisor's instruction: focus on Sweet Home 3D platform-wide sensors/actuators,
+manual actuator control, and real-time per-appliance power metering for an energy-constrained system.
 """
 
 import os
@@ -17,11 +18,11 @@ ESISAR_BLUE = RGBColor(0x00, 0x4B, 0x87)
 ESISAR_LIGHT = RGBColor(0x00, 0x85, 0xCA)
 DARK = RGBColor(0x1F, 0x29, 0x37)
 MUTED = RGBColor(0x6B, 0x72, 0x80)
+LIGHT_BG = RGBColor(0xF8, 0xFA, 0xFC)
 BORDER = RGBColor(0xCB, 0xD5, 0xE1)
 
 
 def add_esisar_header(slide, title_text, subtitle_text, page_num):
-    # Top ESISAR blue bar + thin light-blue accent
     bar1 = slide.shapes.add_shape(1, Inches(0), Inches(0), Inches(13.333), Inches(0.10))
     bar1.fill.solid()
     bar1.fill.fore_color.rgb = ESISAR_BLUE
@@ -63,13 +64,37 @@ def add_esisar_header(slide, title_text, subtitle_text, page_num):
     fp.alignment = PP_ALIGN.RIGHT
 
 
-def add_bullets(slide, left, top, width, height, items, font_size=17.5, numbered=False):
-    tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
+def add_bullets(slide, left, top, width, height, items, font_size=17.5, numbered=False, bg_color=None, box_title=None):
+    if bg_color is not None:
+        box = slide.shapes.add_shape(1, Inches(left), Inches(top), Inches(width), Inches(height))
+        box.fill.solid()
+        box.fill.fore_color.rgb = bg_color
+        box.line.color.rgb = BORDER
+        pad = 0.2
+    else:
+        pad = 0.0
+
+    tb = slide.shapes.add_textbox(
+        Inches(left + pad), Inches(top + pad), Inches(width - 2 * pad), Inches(height - 2 * pad)
+    )
     tf = tb.text_frame
     tf.word_wrap = True
+    first = True
+
+    if box_title:
+        tp = tf.paragraphs[0]
+        tp.text = box_title
+        tp.font.name = "Calibri"
+        tp.font.size = Pt(font_size + 1)
+        tp.font.bold = True
+        tp.font.color.rgb = ESISAR_BLUE
+        tp.space_after = Pt(8)
+        first = False
+
     for idx, (bold_prefix, rest) in enumerate(items):
-        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
-        p.space_after = Pt(11)
+        p = tf.paragraphs[0] if first else tf.add_paragraph()
+        first = False
+        p.space_after = Pt(10)
         prefix_sym = f"{idx + 1}. " if numbered else "• "
 
         r1 = p.add_run()
@@ -93,7 +118,7 @@ def main():
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
 
-    # SLIDE 1: Ligne de titre / Ligne de sous-titre / Date
+    # SLIDE 1: Title Slide
     s1 = prs.slides.add_slide(blank)
     left_band = s1.shapes.add_shape(1, Inches(0), Inches(0), Inches(0.35), Inches(7.5))
     left_band.fill.solid()
@@ -112,7 +137,7 @@ def main():
     p.space_after = Pt(10)
 
     p2 = tf.add_paragraph()
-    p2.text = "Proposal #30 — Energy-Constrained Smart Building Simulation & SPE/PoDL (TRL 3)"
+    p2.text = "Proposal #30 — Smart Building Appliance Metering & Control in Sweet Home 3D (Path to TRL 3)"
     p2.font.name = "Calibri"
     p2.font.size = Pt(20)
     p2.font.color.rgb = ESISAR_LIGHT
@@ -132,7 +157,7 @@ def main():
         dp.font.color.rgb = DARK
         dp.space_after = Pt(5)
 
-    # SLIDE 2: Objectives & The Bigger Picture
+    # SLIDE 2: Objectives & Bigger Picture
     s2 = prs.slides.add_slide(blank)
     add_esisar_header(
         s2,
@@ -140,27 +165,31 @@ def main():
         "Managing an energy-constrained system: choosing where to invest limited power",
         2,
     )
-    add_bullets(s2, 0.75, 1.5, 6.2, 5.2, [
-        ("Energy-constrained challenge: ", "Under a limited power budget (e.g., local DC/PV source), users must decide which building applications to run or dim."),
-        ("Interactive Sweet Home 3D platform: ", "Freely place or remove sensors and actuators, control actuators (dim lights, toggle HVAC/plugs), and monitor real-time power metering."),
-        ("Fair AC vs. DC comparison: ", "Evaluate 230V AC, 48V DC, and 380V DC on identical building loads to see where DC saves energy."),
-        ("Hardware validation (TRL 3): ", "Test 1000BASE-T1 SPE + PoDL to deliver IP data and DC power over one twisted pair."),
+    add_bullets(s2, 0.75, 1.5, 6.4, 5.2, [
+        ("Energy-constrained problem: ", "Under a limited power or DC source, users must decide which appliances and applications to run, dim, or turn off."),
+        ("Current priority (Sweet Home 3D): ", "Build a general, platform-wide simulation where users freely place or remove sensors and actuators in any building."),
+        ("Real-time control & metering: ", "Manually dim lights, control actuators, and track actual power usage (W / kWh) for every individual appliance."),
+        ("Long-term goal (TRL 3): ", "Feed these real appliance load profiles into future DC distribution & 1000BASE-T1 SPE + PoDL hardware integration."),
     ], font_size=17)
-    s2.shapes.add_picture(os.path.join(PLOTS, "09_efficiency_comparison.png"), Inches(7.15), Inches(1.6), width=Inches(5.45))
+    add_bullets(s2, 7.45, 1.65, 5.1, 4.1, [
+        ("Sensors: ", "Light (Lux), Temperature (°C), Humidity (% RH), Occupancy PIR, Power Meter"),
+        ("Actuators: ", "Smart LED, Smart HVAC Split Unit, Motorized Blinds, Smart Plug, SPE + PoDL Node"),
+        ("User Benefit: ", "Immediate visibility of total & per-device power draw to guide energy-budget decisions."),
+    ], font_size=15, bg_color=LIGHT_BG, box_title="Platform Capabilities")
 
     # SLIDE 3: Deliverables
     s3 = prs.slides.add_slide(blank)
     add_esisar_header(
         s3,
         "Deliverables",
-        "Software testbed + AC/DC model (completed) → SPE/PoDL hardware bench (next)",
+        "Building the Sweet Home 3D metering foundation first, then hardware validation",
         3,
     )
     add_bullets(s3, 0.75, 1.5, 11.8, 5.2, [
-        ("1. Sweet Home 3D Device Library (.sh3f): ", "Platform-wide Smart Sensors & Smart Actuators catalog (Lux, Temp, Humidity, Occupancy, Power, Smart LED, HVAC, Blinds, Plug, SPE+PoDL) usable in any building."),
-        ("2. Live Monitoring & Control Plugin (.sh3p): ", "Real-time sensor dashboard, manual actuator control, live power/energy meter, and CSV export."),
-        ("3. AC vs. DC Efficiency Model (Python): ", "Quantifies I²R cable losses and converter losses across 230V AC, 48V DC, and 380V DC (14/14 unit tests passing)."),
-        ("4. SPE + PoDL Hardware Bench (TRL 3): ", "Two LCIS 1000BASE-T1 eval kits (Raspberry Pi / Zephyr RTOS) tested for throughput, packet loss, disconnections, and real DC power losses."),
+        ("1. Platform-Wide Device Library (.sh3f) — Done: ", "Custom Smart Sensors & Smart Actuators catalog usable in any Sweet Home 3D project (drag, drop, move, remove freely)."),
+        ("2. Live Monitoring & Control Plugin (.sh3p) — Done / Refining: ", "Real-time sensor dashboard, live power meter, manual actuator control, historical graph, and CSV/PNG export."),
+        ("3. Per-Appliance Power & Dimming View — In Progress: ", "Fine-grained tracking of each individual appliance's consumption to support limited-power allocation decisions."),
+        ("4. SPE + PoDL Hardware Integration (TRL 3) — Final Phase: ", "Connect metered appliance profiles to the two LCIS 1000BASE-T1 SPE evaluation kits (Raspberry Pi / Zephyr RTOS)."),
     ], font_size=17.5)
 
     # SLIDE 4: Methodology
@@ -168,17 +197,17 @@ def main():
     add_esisar_header(
         s4,
         "Methodology",
-        "From virtual building metering to physical SPE + PoDL validation",
+        "From free 3D device placement to per-appliance metering & future SPE/PoDL",
         4,
     )
-    add_bullets(s4, 0.75, 1.5, 6.15, 5.2, [
-        ("Place & control devices in 3D: ", "Users place/remove sensors & actuators in Sweet Home 3D and adjust loads to see real-time power usage."),
-        ("Generate & compare load profiles: ", "Export dynamic building loads to compare 230V AC vs. 48V/380V DC efficiency."),
-        ("Deploy SPE 1000BASE-T1 nodes: ", "Configure Linux (RPi) / Zephyr RTOS on the 2 LCIS eval kits."),
-        ("Enable PoDL & stress-test: ", "Send DC power + IP data on one wire pair; measure packet loss, disconnects, and V/I losses."),
-        ("Close the loop (TRL 3): ", "Feed real hardware losses back into the building model for final January validation."),
+    add_bullets(s4, 0.75, 1.5, 6.1, 5.2, [
+        ("Place devices freely in 3D: ", "Drag & drop sensors and actuators from the Sweet Home 3D catalog into any building model."),
+        ("Simulate & control actuators: ", "Adjust environmental conditions and manually control/dim lights, HVAC, and plugs."),
+        ("Meter per-appliance usage: ", "Track real-time Watts & kWh per device and overall building power draw."),
+        ("Guide power allocation: ", "Identify high-load appliances under a constrained energy budget and export CSV profiles."),
+        ("Prepare for hardware (Jan): ", "Map metered loads onto the 1000BASE-T1 SPE + PoDL bench for TRL 3 validation."),
     ], font_size=16.5, numbered=True)
-    s4.shapes.add_picture(os.path.join(PLOTS, "10_energy_savings_scenarios.png"), Inches(7.15), Inches(1.6), width=Inches(5.45))
+    s4.shapes.add_picture(os.path.join(PLOTS, "05_total_load_vs_time.png"), Inches(7.1), Inches(1.6), width=Inches(5.5))
 
     # SLIDE 5: Closing
     s5 = prs.slides.add_slide(blank)
