@@ -89,7 +89,7 @@ DEVICES = [
         "id": "esisar#sensor_temp",
         "name": "Temperature Sensor",
         "category": "Smart Sensors",
-        "w": 28.0, "d": 28.0, "h": 35.0, "elev": 0.0,
+        "w": 26.0, "d": 26.0, "h": 115.0, "elev": 0.0,
         "body": (220, 38, 38), "accent": (254, 202, 202), "badge": "TMP",
     },
     {
@@ -170,7 +170,15 @@ def main():
 
     for idx, dev in enumerate(DEVICES, start=1):
         key = dev["id"].split("#")[1]
-        obj_txt, mtl_txt = make_box_obj_mtl(key, dev["w"], dev["d"], dev["h"], dev["body"], dev["accent"])
+        custom_obj = os.path.join(ROOT, "models", f"{key}.obj")
+        custom_mtl = os.path.join(ROOT, "models", f"{key}.mtl")
+        if os.path.exists(custom_obj) and os.path.exists(custom_mtl):
+            with open(custom_obj, encoding="utf-8") as src:
+                obj_txt = src.read()
+            with open(custom_mtl, encoding="utf-8") as src:
+                mtl_txt = src.read()
+        else:
+            obj_txt, mtl_txt = make_box_obj_mtl(key, dev["w"], dev["d"], dev["h"], dev["body"], dev["accent"])
         with open(os.path.join(models_dir, f"{key}.obj"), "w", encoding="utf-8") as f:
             f.write(obj_txt)
         with open(os.path.join(models_dir, f"{key}.mtl"), "w", encoding="utf-8") as f:
