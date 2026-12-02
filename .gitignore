@@ -1,6 +1,7 @@
 plugin/build/
 documentation/
 plots/
+research/sota/
 *.class
 *.log
 __pycache__/
