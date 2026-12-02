@@ -1,50 +1,54 @@
 # Smart Building Simulation & AC vs DC Distribution Efficiency Analysis
 
-Master's Research Project — Grenoble INP – ESISAR  
-Platform: Sweet Home 3D (v7.5) + Java Plugin (`.sh3p`) + Python Energy & Plotting Pipeline
+Master's Research Project (Proposal #30) — Grenoble INP – ESISAR  
+Platform: Sweet Home 3D (v7.5) + Java Plugin (`.sh3p`) + Smart Devices Library (`.sh3f`) + Python Energy Pipeline
 
-## Workspace Structure
+## Repository Structure
 
 ```text
 SmartBuilding_AC_DC/
-├── sweethome3d/
-│   ├── models/           # Reference apartment (.sh3d)
-│   └── test_projects/    # Smart_Building_Test.sh3d
 ├── plugin/
-│   ├── src/              # Java plugin, physics engine & Swing dashboard
-│   ├── resources/        # ApplicationPlugin.properties
-│   ├── build_plugin.ps1  # Compiles (--release 8), packages .sh3p & deploys
-│   └── build/            # Compiled classes & SmartBuildingSim.sh3p
+│   ├── src/com/esisar/smartbuilding/
+│   │   ├── SmartBuildingPlugin.java        # Plugin entry point
+│   │   ├── OpenDashboardAction.java        # Tools -> Sensor Dashboard
+│   │   ├── InspectModelAction.java         # Tools -> Inspect Model
+│   │   ├── GenerateApartmentAction.java    # Tools -> Generate Reference Apartment
+│   │   ├── sim/                            # Physics engine, model extractor & sensor types
+│   │   └── ui/                             # Live Swing dashboard & historical chart
+│   ├── resources/
+│   │   └── ApplicationPlugin.properties    # Sweet Home 3D plugin manifest
+│   ├── build_furniture_library.py          # Generates SmartBuildingDevices.sh3f (.obj/.mtl/.png)
+│   └── build_plugin.ps1                    # Compiles (--release 8), packages & deploys .sh3p + .sh3f
 ├── simulation/
-│   ├── environment/      # Python mirror of room physics (building_sim.py)
-│   ├── energy/           # AC vs. DC distribution efficiency model (ac_dc_model.py)
-│   ├── tests/            # Automated validation suite (test_models.py)
-│   ├── results/          # CSV outputs (ac_dc_comparison.csv, simulation_log.csv)
-│   └── run_analysis.py   # 24h simulation, AC/DC comparison & 10-plot generator
+│   ├── environment/building_sim.py         # Python room physics mirror (lux, T, RH, occupancy, W)
+│   ├── energy/ac_dc_model.py               # AC (230V) vs. DC (48V / 380V) loss & efficiency model
+│   ├── tests/test_models.py                # Automated validation suite (14 unit tests)
+│   ├── results/ac_dc_comparison.csv        # 24h AC vs. DC comparison summary
+│   └── run_analysis.py                     # Reproducible 24h simulation & AC/DC comparison runner
 ├── research/
-│   ├── literature_matrix/# literature_matrix.csv (10 verified papers)
-│   └── sota/             # SOTA_Review.md, Presentation_Outline.md, Three_Minute_Pitch.md
-├── plots/                # 10 matplotlib PNG figures (01..10)
-└── documentation/        # Phase 1, 2, 3-5, 6, and 8 technical documentation
+│   └── literature_matrix/literature_matrix.csv
+├── sweethome3d/
+│   └── test_projects/                      # Sample .sh3d test projects
+└── Literature_Review_Summary_Table.docx
 ```
 
 ## Quick Start
 
-### 1. Build & Deploy the Sweet Home 3D Plugin
+### 1. Build & Deploy the Sweet Home 3D Plugin & Device Library
 ```powershell
-& "C:\Users\KIIT\Documents\Sweet Home 3D\SmartBuilding_AC_DC\plugin\build_plugin.ps1"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+& ".\plugin\build_plugin.ps1"
 ```
-Restart Sweet Home 3D and use **Tools →**:
-- `Smart Building: Generate Reference Apartment`
-- `Smart Building: Inspect Model`
-- `Smart Building: Sensor Dashboard`
+Restart **Sweet Home 3D**:
+- Left furniture catalog now includes **`Smart Sensors`** (`Light`, `Temperature`, `Humidity`, `Occupancy PIR`, `Power Meter`) and **`Smart Actuators`** (`Smart LED`, `Smart HVAC Split Unit`, `Motorized Blind`, `Smart Plug`, `SPE + PoDL Node`).
+- Drag and drop devices into any building model, then open **Tools → Smart Building: Sensor Dashboard** to monitor live readings, control actuators, and export CSV/PNG data.
 
-### 2. Run Automated Validation Tests (Phase 8)
+### 2. Run Automated Validation Tests
 ```powershell
-python "C:\Users\KIIT\Documents\Sweet Home 3D\SmartBuilding_AC_DC\simulation\tests\test_models.py"
+python .\simulation\tests\test_models.py
 ```
 
-### 3. Run AC vs. DC Analysis & Generate All 10 Plots (Phases 6 & 9)
+### 3. Run AC vs. DC Distribution Analysis
 ```powershell
-python "C:\Users\KIIT\Documents\Sweet Home 3D\SmartBuilding_AC_DC\simulation\run_analysis.py"
+python .\simulation\run_analysis.py
 ```
