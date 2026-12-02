@@ -57,17 +57,11 @@ def make_box_obj_mtl(name: str, w: float, d: float, h: float, rgb: tuple, accent
         return verts, normals, faces
 
     hw, hd = w / 2.0, d / 2.0
-    # Base/stand from floor (y=0) up to y=h*0.72, and bright colored sensor/actuator head on top
-    shw, shd = max(2.5, hw * 0.25), max(2.5, hd * 0.25)
-    v_stand, n_stand, f_stand = box_verts_faces(-shw, 0.0, -shd, shw, h * 0.72, shd, 1, 1, "stand")
-    v1, n1, f1 = box_verts_faces(-hw, h * 0.72, -hd, hw, h * 0.92, hd, 9, 7, "body")
-    v2, n2, f2 = box_verts_faces(-hw * 0.85, h * 0.92, -hd * 0.85, hw * 0.85, h, hd * 0.85, 17, 13, "accent")
+    # Clean solid colored 3D box sitting directly on the floor/surface (0..h)
+    v1, n1, f1 = box_verts_faces(-hw, 0.0, -hd, hw, h * 0.85, hd, 1, 1, "body")
+    v2, n2, f2 = box_verts_faces(-hw * 0.92, h * 0.85, -hd * 0.92, hw * 0.92, h, hd * 0.92, 9, 7, "accent")
 
-    mtl = (
-        f"newmtl stand\nKa 0.200 0.200 0.200\nKd 0.250 0.280 0.330\nKs 0.100 0.100 0.100\nNs 10.0\nd 1.0\nillum 2\n\n"
-        + mtl
-    )
-    obj = "\n".join([f"mtllib {name}.mtl", "vt 0.000 0.000"] + v_stand + v1 + v2 + n_stand + n1 + n2 + f_stand + f1 + f2) + "\n"
+    obj = "\n".join([f"mtllib {name}.mtl", "vt 0.000 0.000"] + v1 + v2 + n1 + n2 + f1 + f2) + "\n"
     return obj, mtl
 
 
@@ -83,40 +77,40 @@ def make_icon_png(path: str, bg_rgb: tuple, badge_text: str):
 
 
 DEVICES = [
-    # Smart Sensors (floor-standing 3D sensor beacons so they are always clearly visible in 3D)
+    # Smart Sensors (solid colored 3D boxes clearly visible in 3D view)
     {
         "id": "esisar#sensor_lux",
         "name": "Light Sensor (Lux)",
         "category": "Smart Sensors",
-        "w": 26.0, "d": 26.0, "h": 115.0, "elev": 0.0,
+        "w": 28.0, "d": 28.0, "h": 35.0, "elev": 0.0,
         "body": (245, 158, 11), "accent": (254, 240, 138), "badge": "LUX",
     },
     {
         "id": "esisar#sensor_temp",
         "name": "Temperature Sensor",
         "category": "Smart Sensors",
-        "w": 26.0, "d": 26.0, "h": 115.0, "elev": 0.0,
+        "w": 28.0, "d": 28.0, "h": 35.0, "elev": 0.0,
         "body": (220, 38, 38), "accent": (254, 202, 202), "badge": "TMP",
     },
     {
         "id": "esisar#sensor_hum",
         "name": "Humidity Sensor",
         "category": "Smart Sensors",
-        "w": 26.0, "d": 26.0, "h": 115.0, "elev": 0.0,
+        "w": 28.0, "d": 28.0, "h": 35.0, "elev": 0.0,
         "body": (37, 99, 235), "accent": (191, 219, 254), "badge": "RH%",
     },
     {
         "id": "esisar#sensor_occ",
         "name": "Occupancy PIR Sensor",
         "category": "Smart Sensors",
-        "w": 28.0, "d": 28.0, "h": 125.0, "elev": 0.0,
+        "w": 28.0, "d": 28.0, "h": 35.0, "elev": 0.0,
         "body": (22, 163, 74), "accent": (187, 247, 208), "badge": "OCC",
     },
     {
         "id": "esisar#sensor_pwr",
         "name": "Power Meter Sensor",
         "category": "Smart Sensors",
-        "w": 26.0, "d": 26.0, "h": 95.0, "elev": 0.0,
+        "w": 28.0, "d": 28.0, "h": 35.0, "elev": 0.0,
         "body": (124, 58, 237), "accent": (221, 214, 254), "badge": "PWR",
     },
     # Smart Actuators
