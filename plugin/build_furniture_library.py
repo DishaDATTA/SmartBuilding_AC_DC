@@ -8,6 +8,7 @@ Adds two permanent catalog categories to Sweet Home 3D:
 import os
 import zipfile
 from PIL import Image, ImageDraw
+from sensor_models import make_sensor_obj_mtl
 
 ROOT = os.path.abspath(os.path.dirname(__file__))
 STAGE_DIR = os.path.join(ROOT, "build", "sh3f_stage")
@@ -168,15 +169,11 @@ def main():
         "",
     ]
 
+    sensor_keys = {"sensor_lux", "sensor_temp", "sensor_hum", "sensor_occ", "sensor_pwr"}
     for idx, dev in enumerate(DEVICES, start=1):
         key = dev["id"].split("#")[1]
-        custom_obj = os.path.join(ROOT, "models", f"{key}.obj")
-        custom_mtl = os.path.join(ROOT, "models", f"{key}.mtl")
-        if os.path.exists(custom_obj) and os.path.exists(custom_mtl):
-            with open(custom_obj, encoding="utf-8") as src:
-                obj_txt = src.read()
-            with open(custom_mtl, encoding="utf-8") as src:
-                mtl_txt = src.read()
+        if key in sensor_keys:
+            obj_txt, mtl_txt = make_sensor_obj_mtl(key, dev["w"], dev["d"], dev["h"])
         else:
             obj_txt, mtl_txt = make_box_obj_mtl(key, dev["w"], dev["d"], dev["h"], dev["body"], dev["accent"])
         with open(os.path.join(models_dir, f"{key}.obj"), "w", encoding="utf-8") as f:
