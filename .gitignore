@@ -1,5 +1,6 @@
 plugin/build/
 documentation/
+plots/
 *.class
 *.log
 __pycache__/
