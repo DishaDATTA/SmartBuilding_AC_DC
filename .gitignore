@@ -1,4 +1,5 @@
 plugin/build/
+documentation/
 *.class
 *.log
 __pycache__/
