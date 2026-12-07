@@ -10,6 +10,7 @@ public class SmartBuildingPlugin extends Plugin {
     @Override
     public PluginAction[] getActions() {
         return new PluginAction[] {
+            new OpenBmsDashboardAction(getHome()),
             new OpenDashboardAction(getHome(), getUserPreferences()),
             new InspectModelAction(getHome()),
             new GenerateApartmentAction(getHome(), getUserPreferences())

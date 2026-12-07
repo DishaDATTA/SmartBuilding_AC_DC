@@ -10,11 +10,14 @@ SmartBuilding_AC_DC/
 ├── plugin/
 │   ├── src/com/esisar/smartbuilding/
 │   │   ├── SmartBuildingPlugin.java        # Plugin entry point
+│   │   ├── OpenBmsDashboardAction.java     # Tools -> Smart Building Dashboard (6-tab BMS)
 │   │   ├── OpenDashboardAction.java        # Tools -> Sensor Dashboard
 │   │   ├── InspectModelAction.java         # Tools -> Inspect Model
 │   │   ├── GenerateApartmentAction.java    # Tools -> Generate Reference Apartment
+│   │   ├── bms/                            # BMS metadata, alerts, automation rules & UI
 │   │   ├── sim/                            # Physics engine, model extractor & sensor types
-│   │   └── ui/                             # Live Swing dashboard & historical chart
+│   │   └── ui/                             # Legacy sensor dashboard & historical chart
+│   ├── tests/BmsTestSuite.java             # Automated Java BMS validation suite (17 checks)
 │   ├── resources/
 │   │   └── ApplicationPlugin.properties    # Sweet Home 3D plugin manifest
 │   ├── build_furniture_library.py          # Generates SmartBuildingDevices.sh3f (.obj/.mtl/.png)
@@ -41,7 +44,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 Restart **Sweet Home 3D**:
 - Left furniture catalog now includes **`Smart Sensors`** (`Light`, `Temperature`, `Humidity`, `Occupancy PIR`, `Power Meter`) and **`Smart Actuators`** (`Smart LED`, `Smart HVAC Split Unit`, `Motorized Blind`, `Smart Plug`, `SPE + PoDL Node`).
-- Drag and drop devices into any building model, then open **Tools → Smart Building: Sensor Dashboard** to monitor live readings, control actuators, and export CSV/PNG data.
+- Drag and drop devices into any building model, then open **Tools → Smart Building Dashboard** (6-tab BMS: Overview, AC/DC Energy Monitoring, Environmental Monitoring, Device Monitoring, Alerts & Events, Simulation Controls) or **Tools → Smart Building: Sensor Dashboard**.
 
 ### 2. Run Automated Validation Tests
 ```powershell
