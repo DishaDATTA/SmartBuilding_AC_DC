@@ -5,13 +5,19 @@ import com.esisar.smartbuilding.bms.BmsDataService;
 import com.esisar.smartbuilding.bms.DeviceCategory;
 import com.esisar.smartbuilding.bms.DeviceMetadata;
 import com.esisar.smartbuilding.bms.PowerType;
+import com.esisar.smartbuilding.io.JltfExporter;
+import com.esisar.smartbuilding.runtime.SmartBuildingRuntime;
+import com.esisar.smartbuilding.sim.HomeModelExtractor;
+import com.eteks.sweethome3d.io.DefaultUserPreferences;
 import com.eteks.sweethome3d.model.CatalogPieceOfFurniture;
 import com.eteks.sweethome3d.model.Home;
 import com.eteks.sweethome3d.model.HomePieceOfFurniture;
 import com.eteks.sweethome3d.model.Room;
 import com.eteks.sweethome3d.model.Wall;
 
-import java.util.Collections;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 /**
  * Automated Java validation tests for BMS metadata, AC/DC energy math,
@@ -98,6 +104,66 @@ public class BmsTestSuite {
         check(bms.getTotalAcPowerW() == 0.0, "AC power drops to 0 W on AC supply failure");
         check(bms.getSystemStatus() == BmsDataService.SystemStatus.CRITICAL,
             "AC supply failure sets SystemStatus to CRITICAL");
+
+        // 6. Ceiling light detection, auto-sync on move, quick 3D control, and .jltf export
+        bms.getRules().acSupplyAvailable = true;
+        HomePieceOfFurniture spot = makeDummy("Smart LED Recessed Spot", 150f, 150f);
+        spot.setHeight(2.5f);
+        home.addPieceOfFurniture(spot);
+        check(HomeModelExtractor.isSmartCeilingLight(spot), "Detects Smart LED Recessed Spot as ceiling light");
+        check(Math.abs(spot.getElevation() - (250f - 2.5f)) < 0.5f,
+            "Snaps newly placed Smart LED light flush to ceiling");
+
+        DeviceMetadata spotMeta = bms.findDeviceForPiece(spot);
+        check(spotMeta != null && "Lighting".equals(spotMeta.actuatorType),
+            "findDeviceForPiece resolves 3D clicked ceiling light");
+
+        bms.applyQuickDeviceControl(spotMeta, true, 50, true, false);
+        check(spotMeta.operatingState && spotMeta.dimLevelPct == 50 && spotMeta.manualOverride,
+            "Quick 3D control updates operatingState, dimLevelPct, and manualOverride");
+        check(Math.abs(spotMeta.currentPowerW - 9.0) < 1e-4,
+            "50% dimming on 18W LED yields 9.0W");
+
+        spot.setX(222f);
+        spot.setY(233f);
+        DeviceMetadata spotAfterMove = bms.findDeviceForPiece(spot);
+        check(spotAfterMove != null && Math.abs(spotAfterMove.xCm - 222f) < 0.1f,
+            "Auto-sync updates device coordinates immediately on 3D/2D move");
+
+        String jltfJson = JltfExporter.buildJson(bms);
+        check(jltfJson.contains("\"format\": \"JLTF\""), "JLTF JSON contains format header");
+        check(jltfJson.contains("\"rooms\": [") && jltfJson.contains("\"devices\": ["),
+            "JLTF JSON contains rooms and devices");
+        check(jltfJson.contains("Smart LED Recessed Spot"),
+            "JLTF JSON includes newly added Smart LED Recessed Spot");
+
+        try {
+            File tmpJltf = Files.createTempFile("bms_test_export_", ".jltf").toFile();
+            tmpJltf.deleteOnExit();
+            JltfExporter.exportToFile(bms, tmpJltf);
+            String diskJson = new String(Files.readAllBytes(tmpJltf.toPath()), StandardCharsets.UTF_8);
+            check(tmpJltf.length() > 100 && diskJson.contains("\"Test Lab\""),
+                "exportToFile writes valid .jltf file to disk");
+        } catch (Exception ex) {
+            throw new AssertionError("JLTF file export failed", ex);
+        }
+
+        bms.dispose();
+
+        // 7. Hot-reload .sh3f catalog into live FurnitureCatalog without restarting
+        File deployedSh3f = new File(System.getenv("APPDATA") + "\\eTeks\\Sweet Home 3D\\furniture\\SmartBuildingDevices.sh3f");
+        if (deployedSh3f.isFile()) {
+            DefaultUserPreferences prefs = new DefaultUserPreferences();
+            SmartBuildingRuntime rt = new SmartBuildingRuntime(home, prefs, null);
+            try {
+                int reloaded = rt.reloadCatalog(deployedSh3f);
+                check(reloaded == 13, "Hot-reload injects all 13 smart catalog items (including 4 ceiling lights)");
+            } catch (Exception ex) {
+                throw new AssertionError("Catalog hot-reload failed", ex);
+            } finally {
+                rt.dispose();
+            }
+        }
 
         System.out.println("ALL BMS TESTS PASSED: " + passed);
     }

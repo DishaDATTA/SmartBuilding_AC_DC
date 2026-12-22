@@ -97,7 +97,41 @@ MAT = {
     "blue":  ((0.10,0.28,0.48),(0.15,0.15,0.15),28),
     "amber": ((0.82,0.52,0.08),(0.15,0.15,0.15),28),
     "red":   ((0.55,0.08,0.07),(0.15,0.15,0.15),28),
+    "light_body":     ((0.94,0.95,0.97),(0.18,0.18,0.18),32),
+    "light_trim":     ((0.88,0.90,0.93),(0.22,0.22,0.22),40),
+    "light_diffuser": ((1.00,0.98,0.93),(0.35,0.35,0.35),60),
 }
+
+
+def make_light_obj_mtl(key, w, d, h):
+    """Generates unified-color, low-profile ceiling light meshes (bottom diffuser faces -Y)."""
+    m = Mesh()
+    if key == "act_led":
+        # Slim square ceiling LED panel (e.g. 50 x 50 x 3 cm)
+        m.bevel_box(0, h * 0.25, h, 0, w, d, 0.8, "light_body")
+        m.bevel_box(0, 0.0, h * 0.30, 0, w * 0.94, d * 0.94, 0.5, "light_trim")
+        m.bevel_box(0, 0.0, h * 0.16, 0, w * 0.84, d * 0.84, 0.4, "light_diffuser")
+    elif key == "act_led_spot":
+        # Slim recessed circular LED downlight (e.g. 16 x 16 x 2.5 cm)
+        r = min(w, d) * 0.5
+        m.cylinder_y(0, h * 0.22, h, 0, r * 0.86, "light_body", 28)
+        m.cylinder_y(0, 0.0, h * 0.26, 0, r, "light_trim", 28)
+        m.cylinder_y(0, 0.0, h * 0.14, 0, r * 0.72, "light_diffuser", 28)
+    elif key == "act_led_linear":
+        # Slim linear architectural LED ceiling bar (e.g. 110 x 14 x 3.5 cm)
+        m.bevel_box(0, h * 0.28, h, 0, w, d, 0.6, "light_body")
+        m.bevel_box(0, 0.0, h * 0.32, 0, w * 0.97, d * 0.90, 0.4, "light_trim")
+        m.bevel_box(0, 0.0, h * 0.16, 0, w * 0.92, d * 0.72, 0.3, "light_diffuser")
+    elif key == "act_led_round":
+        # Slim circular ceiling plafond (e.g. 36 x 36 x 4 cm)
+        r = min(w, d) * 0.5
+        m.cylinder_y(0, h * 0.45, h, 0, r * 0.96, "light_trim", 32)
+        m.cylinder_y(0, h * 0.12, h * 0.50, 0, r, "light_body", 32)
+        m.cylinder_y(0, 0.0, h * 0.18, 0, r * 0.90, "light_diffuser", 32)
+    else:
+        raise ValueError(f"Unknown light key: {key}")
+    materials = {k: MAT[k] for k in ("light_body", "light_trim", "light_diffuser")}
+    return m.obj_mtl(key, materials)
 
 def make_sensor_obj_mtl(key, w, d, h):
     m = Mesh()

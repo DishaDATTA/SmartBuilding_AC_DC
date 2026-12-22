@@ -93,15 +93,12 @@ public class GenerateApartmentAction extends PluginAction {
             placeDoorOrWindow(windowTemplate, "Window_Bath_W1", 0f, 500f, (float) (-Math.PI / 2.0), 120f);
         }
 
-        // 5. Lighting fixtures
-        Light lightTemplate = findLight();
-        if (lightTemplate != null) {
-            placeLight(lightTemplate, "Light_Living", 675f, 500f, 240f, 0.5f);
-            placeLight(lightTemplate, "Light_Kitchen", 925f, 175f, 240f, 0.5f);
-            placeLight(lightTemplate, "Light_Bed1", 200f, 175f, 240f, 0.0f);
-            placeLight(lightTemplate, "Light_Bed2", 575f, 175f, 240f, 0.0f);
-            placeLight(lightTemplate, "Light_Bath", 125f, 500f, 240f, 0.0f);
-        }
+        // 5. Ceiling Lighting fixtures (different Smart LED types, unified color, reduced height, flush on ceiling)
+        placeCeilingLight(wallHeight, "esisar#act_led", "Light_Living_Panel", 675f, 500f, 0.5f);
+        placeCeilingLight(wallHeight, "esisar#act_led_linear", "Light_Kitchen_Linear", 925f, 175f, 0.5f);
+        placeCeilingLight(wallHeight, "esisar#act_led_round", "Light_Bed1_Plafond", 200f, 175f, 0.0f);
+        placeCeilingLight(wallHeight, "esisar#act_led_round", "Light_Bed2_Plafond", 575f, 175f, 0.0f);
+        placeCeilingLight(wallHeight, "esisar#act_led_spot", "Light_Bath_Spot", 125f, 500f, 0.0f);
 
         // 6. Key furniture & electrical appliances
         placeCatalogMatch("sofa", "Sofa_Living", 675f, 440f, 0f);
@@ -147,6 +144,17 @@ public class GenerateApartmentAction extends PluginAction {
         home.addPieceOfFurniture(item);
     }
 
+    private void placeCeilingLight(float wallHeight, String catalogId, String name, float x, float y, float power) {
+        Light template = findLightByCatalogId(catalogId);
+        if (template == null) {
+            template = findLight();
+        }
+        if (template == null) return;
+        float heightCm = template.getHeight() > 0f ? template.getHeight() : 3.5f;
+        float ceilingElev = Math.max(0f, wallHeight - heightCm);
+        placeLight(template, name, x, y, ceilingElev, power);
+    }
+
     private void placeLight(Light template, String name, float x, float y, float elevation, float power) {
         HomeLight light = new HomeLight(template);
         light.setName(name);
@@ -183,6 +191,18 @@ public class GenerateApartmentAction extends PluginAction {
             for (CatalogPieceOfFurniture piece : cat.getFurniture()) {
                 if (piece instanceof DoorOrWindow) {
                     return (DoorOrWindow) piece;
+                }
+            }
+        }
+        return null;
+    }
+
+    private Light findLightByCatalogId(String catalogId) {
+        if (preferences == null || catalogId == null) return null;
+        for (FurnitureCategory cat : preferences.getFurnitureCatalog().getCategories()) {
+            for (CatalogPieceOfFurniture piece : cat.getFurniture()) {
+                if (piece instanceof Light && catalogId.equalsIgnoreCase(piece.getId())) {
+                    return (Light) piece;
                 }
             }
         }

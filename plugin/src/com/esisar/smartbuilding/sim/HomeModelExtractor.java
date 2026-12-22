@@ -45,15 +45,38 @@ public class HomeModelExtractor {
         return null;
     }
 
+    public static boolean isSmartCeilingLight(HomePieceOfFurniture piece) {
+        String cid = piece.getCatalogId() != null ? piece.getCatalogId().toLowerCase() : "";
+        String name = piece.getName() != null ? piece.getName().toLowerCase() : "";
+        return cid.startsWith("esisar#act_led")
+            || name.contains("smart led");
+    }
+
     public static boolean isSmartActuator(HomePieceOfFurniture piece) {
         String cid = piece.getCatalogId() != null ? piece.getCatalogId().toLowerCase() : "";
         String name = piece.getName() != null ? piece.getName().toLowerCase() : "";
         return cid.startsWith("esisar#act_")
-            || name.contains("smart led actuator")
+            || name.contains("smart led")
             || name.contains("smart hvac")
             || name.contains("motorized blind")
             || name.contains("smart plug")
             || name.contains("spe + podl");
+    }
+
+    /**
+     * Returns the ceiling height (cm) for the selected level or home wall height.
+     */
+    public static float getCeilingHeightCm(Home home) {
+        if (home == null) return 250f;
+        if (home.getSelectedLevel() != null && home.getSelectedLevel().getHeight() > 0f) {
+            return home.getSelectedLevel().getHeight();
+        }
+        for (com.eteks.sweethome3d.model.Wall w : home.getWalls()) {
+            if (w.getHeight() != null && w.getHeight() > 0f) {
+                return w.getHeight();
+            }
+        }
+        return home.getWallHeight() > 0f ? home.getWallHeight() : 250f;
     }
 
     public static Map<String, RoomEnvironmentState> extractRooms(Home home) {
@@ -112,7 +135,7 @@ public class HomeModelExtractor {
                     targetRoom.windows.add(new RoomEnvironmentState.WindowState(
                         pName, piece.getX(), piece.getY(), Math.max(0.4, winAreaM2), orient));
                 }
-            } else if (piece instanceof HomeLight || cid.equals("esisar#act_led") || lower.contains("smart led")) {
+            } else if (piece instanceof HomeLight || cid.startsWith("esisar#act_led") || lower.contains("smart led")) {
                 targetRoom.lights.add(new RoomEnvironmentState.LightState(pName, 12.0));
             } else if (cid.equals("esisar#act_hvac") || lower.contains("smart hvac")) {
                 targetRoom.hvacOn = true;

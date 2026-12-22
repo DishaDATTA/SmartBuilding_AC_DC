@@ -11,14 +11,19 @@ import com.eteks.sweethome3d.model.HomeDoorOrWindow;
 import com.eteks.sweethome3d.model.HomeLight;
 import com.eteks.sweethome3d.model.HomePieceOfFurniture;
 
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import com.eteks.sweethome3d.model.Room;
+import com.eteks.sweethome3d.model.Wall;
 
 /**
  * Central BMS data service: single source of truth for Overview, Energy,
@@ -83,6 +88,14 @@ public class BmsDataService {
     private double totalDcEnergyKwh = 0.0;
     private double conversionLossKwh = 0.0;
 
+    private final Map<HomePieceOfFurniture, PropertyChangeListener> pieceListeners = new IdentityHashMap<>();
+    private final Map<Room, PropertyChangeListener> roomListeners = new IdentityHashMap<>();
+    private final Map<Wall, PropertyChangeListener> wallListeners = new IdentityHashMap<>();
+    private CollectionListener<HomePieceOfFurniture> furnitureListener;
+    private CollectionListener<Room> roomsListener;
+    private CollectionListener<Wall> wallsListener;
+    private boolean syncing = false;
+
     public BmsDataService(Home home) {
         this.home = home;
         File appDir = new File(System.getenv("APPDATA") != null
@@ -93,18 +106,143 @@ public class BmsDataService {
         loadPersistedProps();
 
         if (home != null) {
-            home.addFurnitureListener(new CollectionListener<HomePieceOfFurniture>() {
+            furnitureListener = new CollectionListener<HomePieceOfFurniture>() {
                 @Override
                 public void collectionChanged(CollectionEvent<HomePieceOfFurniture> ev) {
+                    if (ev.getType() == CollectionEvent.Type.ADD && ev.getItem() != null) {
+                        snapCeilingLightIfNeeded(ev.getItem());
+                        attachPieceListener(ev.getItem());
+                    } else if (ev.getType() == CollectionEvent.Type.DELETE && ev.getItem() != null) {
+                        detachPieceListener(ev.getItem());
+                    }
                     syncWithHome();
                 }
-            });
+            };
+            roomsListener = new CollectionListener<Room>() {
+                @Override
+                public void collectionChanged(CollectionEvent<Room> ev) {
+                    if (ev.getType() == CollectionEvent.Type.ADD && ev.getItem() != null) {
+                        attachRoomListener(ev.getItem());
+                    } else if (ev.getType() == CollectionEvent.Type.DELETE && ev.getItem() != null) {
+                        detachRoomListener(ev.getItem());
+                    }
+                    syncWithHome();
+                }
+            };
+            wallsListener = new CollectionListener<Wall>() {
+                @Override
+                public void collectionChanged(CollectionEvent<Wall> ev) {
+                    if (ev.getType() == CollectionEvent.Type.ADD && ev.getItem() != null) {
+                        attachWallListener(ev.getItem());
+                    } else if (ev.getType() == CollectionEvent.Type.DELETE && ev.getItem() != null) {
+                        detachWallListener(ev.getItem());
+                    }
+                    syncWithHome();
+                }
+            };
+            home.addFurnitureListener(furnitureListener);
+            home.addRoomsListener(roomsListener);
+            home.addWallsListener(wallsListener);
+            for (HomePieceOfFurniture p : home.getFurniture()) attachPieceListener(p);
+            for (Room r : home.getRooms()) attachRoomListener(r);
+            for (Wall w : home.getWalls()) attachWallListener(w);
             syncWithHome();
         }
     }
 
+    private void snapCeilingLightIfNeeded(HomePieceOfFurniture piece) {
+        if (!HomeModelExtractor.isSmartCeilingLight(piece)) return;
+        float ceilingH = HomeModelExtractor.getCeilingHeightCm(home);
+        float targetElev = Math.max(0f, ceilingH - piece.getHeight());
+        if (Math.abs(piece.getElevation() - targetElev) > 0.5f) {
+            boolean prevSync = syncing;
+            syncing = true;
+            try {
+                piece.setElevation(targetElev);
+            } finally {
+                syncing = prevSync;
+            }
+        }
+    }
+
+    private void attachPieceListener(HomePieceOfFurniture piece) {
+        if (pieceListeners.containsKey(piece)) return;
+        PropertyChangeListener pcl = new PropertyChangeListener() {
+            @Override
+            public void propertyChange(PropertyChangeEvent evt) {
+                if (syncing) return;
+                String pn = evt.getPropertyName();
+                if ("X".equals(pn) || "Y".equals(pn) || "ELEVATION".equals(pn)
+                        || "NAME".equals(pn) || "WIDTH".equals(pn) || "DEPTH".equals(pn)
+                        || "HEIGHT".equals(pn) || "ANGLE".equals(pn) || "LEVEL".equals(pn)) {
+                    syncWithHome();
+                }
+            }
+        };
+        piece.addPropertyChangeListener(pcl);
+        pieceListeners.put(piece, pcl);
+    }
+
+    private void detachPieceListener(HomePieceOfFurniture piece) {
+        PropertyChangeListener pcl = pieceListeners.remove(piece);
+        if (pcl != null) piece.removePropertyChangeListener(pcl);
+    }
+
+    private void attachRoomListener(Room room) {
+        if (roomListeners.containsKey(room)) return;
+        PropertyChangeListener pcl = evt -> {
+            if (!syncing) syncWithHome();
+        };
+        room.addPropertyChangeListener(pcl);
+        roomListeners.put(room, pcl);
+    }
+
+    private void detachRoomListener(Room room) {
+        PropertyChangeListener pcl = roomListeners.remove(room);
+        if (pcl != null) room.removePropertyChangeListener(pcl);
+    }
+
+    private void attachWallListener(Wall wall) {
+        if (wallListeners.containsKey(wall)) return;
+        PropertyChangeListener pcl = evt -> {
+            if (!syncing) syncWithHome();
+        };
+        wall.addPropertyChangeListener(pcl);
+        wallListeners.put(wall, pcl);
+    }
+
+    private void detachWallListener(Wall wall) {
+        PropertyChangeListener pcl = wallListeners.remove(wall);
+        if (pcl != null) wall.removePropertyChangeListener(pcl);
+    }
+
+    public synchronized void dispose() {
+        if (home != null) {
+            if (furnitureListener != null) home.removeFurnitureListener(furnitureListener);
+            if (roomsListener != null) home.removeRoomsListener(roomsListener);
+            if (wallsListener != null) home.removeWallsListener(wallsListener);
+        }
+        for (Map.Entry<HomePieceOfFurniture, PropertyChangeListener> e : pieceListeners.entrySet()) {
+            e.getKey().removePropertyChangeListener(e.getValue());
+        }
+        pieceListeners.clear();
+        for (Map.Entry<Room, PropertyChangeListener> e : roomListeners.entrySet()) {
+            e.getKey().removePropertyChangeListener(e.getValue());
+        }
+        roomListeners.clear();
+        for (Map.Entry<Wall, PropertyChangeListener> e : wallListeners.entrySet()) {
+            e.getKey().removePropertyChangeListener(e.getValue());
+        }
+        wallListeners.clear();
+        listeners.clear();
+    }
+
     public void addListener(BmsListener l) {
         if (!listeners.contains(l)) listeners.add(l);
+    }
+
+    public void removeListener(BmsListener l) {
+        listeners.remove(l);
     }
 
     private void notifyListeners() {
@@ -144,44 +282,94 @@ public class BmsDataService {
     }
 
     public synchronized void syncWithHome() {
-        this.rooms = HomeModelExtractor.extractRooms(home);
-
-        // Preserve existing energy & overrides by deviceId
-        Map<String, DeviceMetadata> prevById = new LinkedHashMap<>();
-        for (DeviceMetadata d : devices) prevById.put(d.deviceId, d);
-        devices.clear();
-
-        int idx = 1;
-        for (HomePieceOfFurniture piece : home.getFurniture()) {
-            if (piece instanceof HomeDoorOrWindow || piece.isDoorOrWindow()) {
-                continue;
+        if (home == null) return;
+        syncing = true;
+        try {
+            Map<String, RoomEnvironmentState> prevRooms = this.rooms;
+            this.rooms = HomeModelExtractor.extractRooms(home);
+            // Preserve live room environmental state across geometry/sensor edits
+            for (Map.Entry<String, RoomEnvironmentState> entry : this.rooms.entrySet()) {
+                RoomEnvironmentState oldR = prevRooms.get(entry.getKey());
+                if (oldR != null) {
+                    RoomEnvironmentState newR = entry.getValue();
+                    newR.indoorTempC = oldR.indoorTempC;
+                    newR.indoorRhPct = oldR.indoorRhPct;
+                    newR.indoorLux = oldR.indoorLux;
+                    newR.occupied = oldR.occupied;
+                    newR.autoLightingEnabled = oldR.autoLightingEnabled;
+                    newR.luxThreshold = oldR.luxThreshold;
+                    newR.hvacOn = oldR.hvacOn;
+                    newR.hvacSetpointC = oldR.hvacSetpointC;
+                    newR.cumulativeEnergyKwh = oldR.cumulativeEnergyKwh;
+                }
             }
-            SensorType st = HomeModelExtractor.detectSensorType(piece);
-            RoomEnvironmentState room = HomeModelExtractor.findContainingRoom(home, rooms, piece.getX(), piece.getY());
-            String roomName = room != null ? room.roomName : "Unassigned";
-            String pName = piece.getName() != null ? piece.getName() : "Device " + idx;
 
-            DeviceMetadata d = createMetadataForPiece(piece, st, pName, roomName, idx++);
-            if (d == null) continue;
-
-            // Restore runtime accumulators if previously tracked
-            DeviceMetadata prev = prevById.get(d.deviceId);
-            if (prev != null) {
-                d.energyConsumptionKwh = prev.energyConsumptionKwh;
-                d.operatingState = prev.operatingState;
-                d.dimLevelPct = prev.dimLevelPct;
-                d.manualOverride = prev.manualOverride;
-                d.controlMode = prev.controlMode;
-                d.minObserved = prev.minObserved;
-                d.maxObserved = prev.maxObserved;
-                d.currentStatus = prev.currentStatus;
+            // Preserve existing energy & overrides by piece reference first, then deviceId
+            Map<HomePieceOfFurniture, DeviceMetadata> prevByPiece = new IdentityHashMap<>();
+            Map<String, DeviceMetadata> prevById = new LinkedHashMap<>();
+            for (DeviceMetadata d : devices) {
+                if (d.pieceRef != null) prevByPiece.put(d.pieceRef, d);
+                prevById.put(d.deviceId, d);
             }
-            applyPersistedOverrides(d);
-            devices.add(d);
+            devices.clear();
+
+            int idx = 1;
+            for (HomePieceOfFurniture piece : home.getFurniture()) {
+                if (piece instanceof HomeDoorOrWindow || piece.isDoorOrWindow()) {
+                    continue;
+                }
+                SensorType st = HomeModelExtractor.detectSensorType(piece);
+                RoomEnvironmentState room = HomeModelExtractor.findContainingRoom(home, rooms, piece.getX(), piece.getY());
+                String roomName = room != null ? room.roomName : "Unassigned";
+                String pName = piece.getName() != null ? piece.getName() : "Device " + idx;
+
+                DeviceMetadata d = createMetadataForPiece(piece, st, pName, roomName, idx++);
+                if (d == null) continue;
+
+                DeviceMetadata prev = prevByPiece.get(piece);
+                if (prev == null) prev = prevById.get(d.deviceId);
+                if (prev != null) {
+                    d.energyConsumptionKwh = prev.energyConsumptionKwh;
+                    d.operatingState = prev.operatingState;
+                    d.dimLevelPct = prev.dimLevelPct;
+                    d.manualOverride = prev.manualOverride;
+                    d.controlMode = prev.controlMode;
+                    d.minObserved = prev.minObserved;
+                    d.maxObserved = prev.maxObserved;
+                    d.currentStatus = prev.currentStatus;
+                }
+                applyPersistedOverrides(d);
+                devices.add(d);
+            }
+            updateReadingsFromRooms();
+            recomputeAggregates();
+            notifyListeners();
+        } finally {
+            syncing = false;
         }
-        updateReadingsFromRooms();
-        recomputeAggregates();
-        notifyListeners();
+    }
+
+    public synchronized DeviceMetadata findDeviceForPiece(HomePieceOfFurniture piece) {
+        if (piece == null) return null;
+        for (DeviceMetadata d : devices) {
+            if (d.pieceRef == piece) return d;
+        }
+        return null;
+    }
+
+    public synchronized void applyQuickDeviceControl(DeviceMetadata d, boolean operatingState, int dimLevelPct,
+                                                     boolean manualOverride, boolean offline) {
+        if (d == null) return;
+        d.operatingState = operatingState;
+        d.dimLevelPct = Math.max(0, Math.min(100, dimLevelPct));
+        d.manualOverride = manualOverride;
+        d.controlMode = manualOverride ? "MANUAL" : "AUTO";
+        d.currentStatus = offline ? DeviceStatus.OFFLINE : DeviceStatus.ONLINE;
+        if (d.pieceRef instanceof HomeLight) {
+            boolean powered = !offline && isSupplyAvailable(d) && d.operatingState && d.dimLevelPct > 0;
+            ((HomeLight) d.pieceRef).setPower(powered ? (d.dimLevelPct / 100.0f) : 0.0f);
+        }
+        stepSimulation(0.01);
     }
 
     private DeviceMetadata createMetadataForPiece(HomePieceOfFurniture piece, SensorType st,
@@ -206,7 +394,7 @@ public class BmsDataService {
             return d;
         }
 
-        if (piece instanceof HomeLight || cid.equals("esisar#act_led") || lower.contains("led") || lower.contains("light")) {
+        if (piece instanceof HomeLight || cid.startsWith("esisar#act_led") || lower.contains("led") || lower.contains("light")) {
             String id = String.format("ACT-LED-%02d", seq);
             DeviceMetadata d = new DeviceMetadata(id, pName, DeviceCategory.ACTUATOR, PowerType.DC, 48.0, 18.0, "PoDL / DALI-DC", roomName);
             d.actuatorType = "Lighting";
@@ -512,6 +700,7 @@ public class BmsDataService {
     }
 
     // Getters for all 6 dashboard tabs
+    public Home getHome() { return home; }
     public BuildingPhysicsEngine getPhysics() { return physics; }
     public AlertManager getAlertManager() { return alertManager; }
     public AutomationRuleEngine getRules() { return rules; }

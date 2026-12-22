@@ -1,5 +1,6 @@
 package com.esisar.smartbuilding;
 
+import com.esisar.smartbuilding.bms.BmsDataService;
 import com.esisar.smartbuilding.bms.ui.BmsDashboardFrame;
 import com.eteks.sweethome3d.model.Home;
 import com.eteks.sweethome3d.plugin.PluginAction;
@@ -16,10 +17,16 @@ import java.io.StringWriter;
  */
 public class OpenBmsDashboardAction extends PluginAction {
     private final Home home;
+    private final BmsDataService sharedBms;
     private BmsDashboardFrame bmsFrame;
 
     public OpenBmsDashboardAction(Home home) {
+        this(home, null);
+    }
+
+    public OpenBmsDashboardAction(Home home, BmsDataService sharedBms) {
         this.home = home;
+        this.sharedBms = sharedBms;
         putPropertyValue(Property.NAME, "Smart Building Dashboard");
         putPropertyValue(Property.MENU, "Tools");
         setEnabled(true);
@@ -29,7 +36,9 @@ public class OpenBmsDashboardAction extends PluginAction {
     public void execute() {
         try {
             if (bmsFrame == null || !bmsFrame.isDisplayable()) {
-                bmsFrame = new BmsDashboardFrame(home);
+                bmsFrame = sharedBms != null
+                    ? new BmsDashboardFrame(sharedBms)
+                    : new BmsDashboardFrame(home);
                 bmsFrame.setLocationRelativeTo(null);
             }
             bmsFrame.setVisible(true);
@@ -43,6 +52,13 @@ public class OpenBmsDashboardAction extends PluginAction {
             JScrollPane sp = new JScrollPane(ta);
             sp.setPreferredSize(new Dimension(560, 320));
             JOptionPane.showMessageDialog(null, sp, "BMS Dashboard Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    public void disposeFrame() {
+        if (bmsFrame != null) {
+            bmsFrame.dispose();
+            bmsFrame = null;
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.esisar.smartbuilding.bms.ui;
 
 import com.esisar.smartbuilding.bms.BmsDataService;
+import com.esisar.smartbuilding.io.JltfExporter;
 import com.eteks.sweethome3d.model.Home;
 
 import javax.swing.BorderFactory;
@@ -32,9 +33,20 @@ public class BmsDashboardFrame extends JFrame implements BmsDataService.BmsListe
     private double simSpeedFactor = 60.0;
     private final JLabel lblSimClock = new JLabel("Sim Time: 0.0 min | Status: Paused");
 
+    private final boolean ownsService;
+
     public BmsDashboardFrame(Home home) {
+        this(new BmsDataService(home), true);
+    }
+
+    public BmsDashboardFrame(BmsDataService sharedBms) {
+        this(sharedBms, false);
+    }
+
+    private BmsDashboardFrame(BmsDataService bmsService, boolean ownsService) {
         super("Smart Building Monitoring Dashboard (BMS)");
-        this.bms = new BmsDataService(home);
+        this.bms = bmsService;
+        this.ownsService = ownsService;
         this.bms.addListener(this);
 
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -57,13 +69,16 @@ public class BmsDashboardFrame extends JFrame implements BmsDataService.BmsListe
         JButton btnStart = new JButton("Start");
         JButton btnPause = new JButton("Pause");
         JButton btnSync = new JButton("Sync Home");
+        JButton btnExportJltf = new JButton("Export .jltf");
         btnStart.addActionListener(e -> startSim());
         btnPause.addActionListener(e -> pauseSim());
         btnSync.addActionListener(e -> bms.syncWithHome());
+        btnExportJltf.addActionListener(e -> JltfExporter.exportWithDialog(this, bms));
         quickBtns.add(lblSimClock);
         quickBtns.add(btnStart);
         quickBtns.add(btnPause);
         quickBtns.add(btnSync);
+        quickBtns.add(btnExportJltf);
 
         topBar.add(title, BorderLayout.WEST);
         topBar.add(quickBtns, BorderLayout.EAST);
@@ -131,6 +146,10 @@ public class BmsDashboardFrame extends JFrame implements BmsDataService.BmsListe
     @Override
     public void dispose() {
         simTimer.stop();
+        bms.removeListener(this);
+        if (ownsService) {
+            bms.dispose();
+        }
         super.dispose();
     }
 }

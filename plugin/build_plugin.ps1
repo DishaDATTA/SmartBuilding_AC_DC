@@ -7,6 +7,7 @@ $buildDir = Join-Path $root "build"
 $classesDir = Join-Path $buildDir "classes"
 $sh3dJar = "C:\Program Files (x86)\Sweet Home 3D\lib\SweetHome3D.jar"
 $outPlugin = Join-Path $buildDir "SmartBuildingSim.sh3p"
+$outImpl = Join-Path $buildDir "SmartBuildingSim-impl.jar"
 $pluginsDir = "$env:APPDATA\eTeks\Sweet Home 3D\plugins"
 
 if (-not (Test-Path $sh3dJar)) {
@@ -23,24 +24,44 @@ if ($LASTEXITCODE -ne 0) { throw "javac compilation failed" }
 
 Copy-Item -Path (Join-Path $resDir "ApplicationPlugin.properties") -Destination $classesDir -Force
 
-Write-Host "Packaging $outPlugin..."
-if (Test-Path $outPlugin) { Remove-Item -Force $outPlugin }
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::Open($outPlugin, [System.IO.Compression.ZipArchiveMode]::Create)
+$prefixLen = $classesDir.TrimEnd('\').Length + 1
+
+Write-Host "Packaging bootstrap $outPlugin..."
+if (Test-Path $outPlugin) { Remove-Item -Force $outPlugin }
+$zipBoot = [System.IO.Compression.ZipFile]::Open($outPlugin, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
-    $prefixLen = $classesDir.TrimEnd('\').Length + 1
-    Get-ChildItem -Path $classesDir -Recurse -File | ForEach-Object {
+    Get-ChildItem -Path $classesDir -Recurse -File | Where-Object {
+        $rel = $_.FullName.Substring($prefixLen).Replace('\', '/')
+        $rel -eq "ApplicationPlugin.properties" -or $rel -like "com/esisar/smartbuilding/SmartBuildingPlugin*.class"
+    } | ForEach-Object {
         $entryName = $_.FullName.Substring($prefixLen).Replace('\', '/')
-        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entryName) | Out-Null
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zipBoot, $_.FullName, $entryName) | Out-Null
     }
 } finally {
-    $zip.Dispose()
+    $zipBoot.Dispose()
+}
+
+Write-Host "Packaging hot-reloadable $outImpl..."
+if (Test-Path $outImpl) { Remove-Item -Force $outImpl }
+$zipImpl = [System.IO.Compression.ZipFile]::Open($outImpl, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    Get-ChildItem -Path $classesDir -Recurse -File | Where-Object {
+        $rel = $_.FullName.Substring($prefixLen).Replace('\', '/')
+        $rel -ne "ApplicationPlugin.properties" -and -not ($rel -like "com/esisar/smartbuilding/SmartBuildingPlugin*.class")
+    } | ForEach-Object {
+        $entryName = $_.FullName.Substring($prefixLen).Replace('\', '/')
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zipImpl, $_.FullName, $entryName) | Out-Null
+    }
+} finally {
+    $zipImpl.Dispose()
 }
 
 if (-not (Test-Path $pluginsDir)) { New-Item -ItemType Directory -Force -Path $pluginsDir | Out-Null }
 Copy-Item -Path $outPlugin -Destination (Join-Path $pluginsDir "SmartBuildingSim.sh3p") -Force
-Write-Host "Deployed to $pluginsDir\SmartBuildingSim.sh3p"
+Copy-Item -Path $outImpl -Destination (Join-Path $pluginsDir "SmartBuildingSim-impl.jar") -Force
+Write-Host "Deployed to $pluginsDir\SmartBuildingSim.sh3p and SmartBuildingSim-impl.jar"
 
 # Build & deploy platform-wide Smart Sensors & Actuators Furniture Library (.sh3f)
 $libScript = Join-Path $root "build_furniture_library.py"

@@ -8,7 +8,7 @@ Adds two permanent catalog categories to Sweet Home 3D:
 import os
 import zipfile
 from PIL import Image, ImageDraw
-from sensor_models import make_sensor_obj_mtl
+from sensor_models import make_light_obj_mtl, make_sensor_obj_mtl
 
 ROOT = os.path.abspath(os.path.dirname(__file__))
 STAGE_DIR = os.path.join(ROOT, "build", "sh3f_stage")
@@ -114,13 +114,38 @@ DEVICES = [
         "w": 28.0, "d": 28.0, "h": 35.0, "elev": 0.0,
         "body": (124, 58, 237), "accent": (221, 214, 254), "badge": "PWR",
     },
-    # Smart Actuators
+    # Smart Actuators — Ceiling Lights (all unified white/warm-white color, reduced height, flush on ceiling)
     {
         "id": "esisar#act_led",
-        "name": "Smart LED Actuator",
+        "name": "Smart LED Ceiling Panel",
         "category": "Smart Actuators",
-        "w": 32.0, "d": 32.0, "h": 8.0, "elev": 240.0,
-        "body": (250, 204, 21), "accent": (255, 255, 255), "badge": "LED",
+        "w": 50.0, "d": 50.0, "h": 3.0, "elev": 247.0,
+        "body": (244, 246, 250), "accent": (248, 250, 252), "badge": "PNL",
+        "light_sources": [(25.0, 25.0, 0.5, "#FFF8E7", 28.0)],
+    },
+    {
+        "id": "esisar#act_led_spot",
+        "name": "Smart LED Recessed Spot",
+        "category": "Smart Actuators",
+        "w": 16.0, "d": 16.0, "h": 2.5, "elev": 247.5,
+        "body": (244, 246, 250), "accent": (248, 250, 252), "badge": "SPT",
+        "light_sources": [(8.0, 8.0, 0.4, "#FFF8E7", 10.0)],
+    },
+    {
+        "id": "esisar#act_led_linear",
+        "name": "Smart LED Linear Bar",
+        "category": "Smart Actuators",
+        "w": 110.0, "d": 14.0, "h": 3.5, "elev": 246.5,
+        "body": (244, 246, 250), "accent": (248, 250, 252), "badge": "LIN",
+        "light_sources": [(30.0, 7.0, 0.5, "#FFF8E7", 10.0), (80.0, 7.0, 0.5, "#FFF8E7", 10.0)],
+    },
+    {
+        "id": "esisar#act_led_round",
+        "name": "Smart LED Round Plafond",
+        "category": "Smart Actuators",
+        "w": 36.0, "d": 36.0, "h": 4.0, "elev": 246.0,
+        "body": (244, 246, 250), "accent": (248, 250, 252), "badge": "RND",
+        "light_sources": [(18.0, 18.0, 0.5, "#FFF8E7", 20.0)],
     },
     {
         "id": "esisar#act_hvac",
@@ -170,10 +195,13 @@ def main():
     ]
 
     sensor_keys = {"sensor_lux", "sensor_temp", "sensor_hum", "sensor_occ", "sensor_pwr"}
+    light_keys = {"act_led", "act_led_spot", "act_led_linear", "act_led_round"}
     for idx, dev in enumerate(DEVICES, start=1):
         key = dev["id"].split("#")[1]
         if key in sensor_keys:
             obj_txt, mtl_txt = make_sensor_obj_mtl(key, dev["w"], dev["d"], dev["h"])
+        elif key in light_keys:
+            obj_txt, mtl_txt = make_light_obj_mtl(key, dev["w"], dev["d"], dev["h"])
         else:
             obj_txt, mtl_txt = make_box_obj_mtl(key, dev["w"], dev["d"], dev["h"], dev["body"], dev["accent"])
         with open(os.path.join(models_dir, f"{key}.obj"), "w", encoding="utf-8") as f:
@@ -192,11 +220,21 @@ def main():
             f"depth#{idx}={dev['d']}",
             f"height#{idx}={dev['h']}",
             f"elevation#{idx}={dev['elev']}",
+            f"dropOnTopElevation#{idx}=-1",
             f"movable#{idx}=true",
             f"doorOrWindow#{idx}=false",
             f"backFaceShown#{idx}=true",
-            "",
         ])
+        if "light_sources" in dev:
+            ls = dev["light_sources"]
+            props.extend([
+                f"lightSourceX#{idx}=" + " ".join(str(x[0]) for x in ls),
+                f"lightSourceY#{idx}=" + " ".join(str(x[1]) for x in ls),
+                f"lightSourceZ#{idx}=" + " ".join(str(x[2]) for x in ls),
+                f"lightSourceColor#{idx}=" + " ".join(str(x[3]) for x in ls),
+                f"lightSourceDiameter#{idx}=" + " ".join(str(x[4]) for x in ls),
+            ])
+        props.append("")
 
     with open(os.path.join(STAGE_DIR, "PluginFurnitureCatalog.properties"), "w", encoding="utf-8") as f:
         f.write("\n".join(props))
